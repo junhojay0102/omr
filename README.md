@@ -95,7 +95,29 @@
 | --- | --- |
 | `index.html` | 체크판 본체 (정적 1파일, 빌드 없음) — 크림 종이·코랄 레드 OMR UI, 다크모드 대응 |
 | `data/marks.json` | 마킹 데이터 (3박자가 함께 읽는 파일) |
+| `app-config.json` | 안드로이드 앱 `학습지원.apk`가 읽는 원격 설정 (탭 순서·라벨·시작 URL) |
 | `.nojekyll` | GitHub Pages가 Jekyll 처리 없이 정적 파일을 그대로 서빙 |
+
+## 원격 설정 — `app-config.json`
+
+`학습지원.apk`는 실행할 때 `https://junhojay0102.github.io/omr/app-config.json`을 받아 하단 탭 순서·라벨·시작 주소를 정한다.
+APK를 다시 만들지 않고 이 파일만 고쳐 푸시하면 앱의 탭 구성이 바뀐다(앱은 마지막으로 받은 설정을 캐시하고, 실패하면 내장 기본값을 쓴다).
+
+```json
+{
+  "version": 1,
+  "tabs": [
+    {"id": "c15", "label": "C15", "url": "https://junhojay0102.github.io/c15-printer/"},
+    {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/"},
+    {"id": "omr", "label": "OMR", "url": "https://junhojay0102.github.io/omr/"},
+    {"id": "hyp", "label": "HYP", "url": "https://student.hypenglish.com"},
+    {"id": "darakwon", "label": "다락원", "url": "https://m.darakwon.co.kr/mp3_list.asp?pc_id_2=7&pc_id_3=27&p_id=11750"}
+  ]
+}
+```
+
+- `tabs` 배열 순서 = 앱 하단 탭 순서. `id`는 `c15`·`answer`·`omr`·`hyp`·`darakwon` 고정(앱이 화면을 매핑하는 키).
+- 설정을 바꾸면 `version`을 올려 둔다(앱이 변경을 알아보기 쉽게).
 
 ## 동작 확인 (로컬)
 
