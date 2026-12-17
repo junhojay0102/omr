@@ -102,3 +102,12 @@
 ```bash
 python3 -m http.server 8000   # 이 폴더에서 실행 → http://localhost:8000/
 ```
+
+## 배포
+
+- GitHub Pages 소스는 **`gh-pages` 브랜치 루트**입니다. (GitHub App 연결에 Pages 설정 API 권한이 없어 `gh-pages` 푸시로 자동 활성화했기 때문 — `answer-plz`·`c15-printer`와 같은 방식)
+- 수정할 때는 두 브랜치에 같이 푸시합니다:
+
+```bash
+git push origin main && git push origin main:gh-pages
+```
