@@ -105,11 +105,11 @@ APK를 다시 만들지 않고 이 파일만 고쳐 푸시하면 앱의 탭 구�
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "tabs": [
     {"id": "c15", "label": "C15", "url": "https://junhojay0102.github.io/c15-printer/"},
-    {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/"},
     {"id": "omr", "label": "OMR", "url": "https://junhojay0102.github.io/omr/"},
+    {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/", "featured": true, "default": true},
     {"id": "hyp", "label": "HYP", "url": "https://student.hypenglish.com"},
     {"id": "darakwon", "label": "다락원", "url": "https://m.darakwon.co.kr/mp3_list.asp?pc_id_2=7&pc_id_3=27&p_id=11750"}
   ]
@@ -117,6 +117,8 @@ APK를 다시 만들지 않고 이 파일만 고쳐 푸시하면 앱의 탭 구�
 ```
 
 - `tabs` 배열 순서 = 앱 하단 탭 순서. `id`는 `c15`·`answer`·`omr`·`hyp`·`darakwon` 고정(앱이 화면을 매핑하는 키).
+- `featured: true` — 그 탭을 앱에서 강조(대표 탭)로 표시.
+- `default: true` — 앱을 켰을 때 처음 열리는 기본 탭(한 탭에만 지정).
 - 설정을 바꾸면 `version`을 올려 둔다(앱이 변경을 알아보기 쉽게).
 
 ## 동작 확인 (로컬)
