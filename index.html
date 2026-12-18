@@ -579,6 +579,71 @@
     white-space: nowrap;
   }
   .btn-ghost:hover { border-color: var(--omr-accent); color: var(--omr-accent); }
+
+  /* ── 시험 채점 세트 (과학 중1 개념 1회독 · 국어 탈내신 비문학) ── */
+  .chapter.exam .col-head,
+  .chapter.exam .row {
+    grid-template-columns: 76px repeat(4, 1fr) 22px;
+  }
+  .chapter.exam .row { padding: 6px 12px; }
+  .omr-btn.checked.right { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .omr-btn.checked.wrong { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .omr-btn.key { border-color: var(--ok); border-style: dashed; color: var(--ok); }
+  .row.is-correct { background: var(--ok-soft); }
+  .row.is-wrong { background: var(--danger-soft); }
+  .verdict {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 800; line-height: 1;
+  }
+  .verdict.ok { color: var(--ok); }
+  .verdict.ng { color: var(--danger); }
+  .verdict.blank { color: var(--muted); }
+  .essay-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; border-top: 1px solid var(--line);
+    background: var(--ch-bg);
+  }
+  .essay-row .essay-code {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px 5px; margin-left: -5px;
+    border-radius: 6px;
+  }
+  .essay-row .essay-code .ext {
+    font-size: 9.5px; font-family: system-ui, -apple-system, sans-serif;
+    color: var(--muted); font-weight: 600;
+  }
+  .essay-row .essay-code:hover { background: var(--omr-soft); color: var(--omr-accent); }
+  .essay-row .essay-topic { flex: 1 1 auto; min-width: 0; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .essay-row .essay-link {
+    flex: 0 0 auto; text-decoration: none; font-size: 11.5px; font-weight: 800;
+    color: #fff; background: var(--omr-accent); border-radius: 999px; padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .essay-row .essay-link:hover { filter: brightness(1.05); }
+  .essay-row .essay-stem {
+    flex: 1 1 100%; font-size: 11.5px; color: var(--muted); line-height: 1.5;
+    word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .exam-result {
+    background: var(--paper); border: 1.5px solid var(--omr-accent); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .exam-result[hidden] { display: none; }
+  .exam-result-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .exam-score { font-size: 22px; font-weight: 900; color: var(--omr-accent); letter-spacing: -0.01em; }
+  .exam-pct {
+    font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 700;
+    color: var(--omr-accent); background: var(--omr-soft); border-radius: 999px; padding: 3px 9px;
+  }
+  .exam-result-top .sync-btn { margin-left: auto; }
+  .exam-result-sub { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; word-break: keep-all; }
+  .exam-result-sub b { color: var(--ink); }
+  .copy-btn[hidden], .reset-btn[hidden] { display: none; }
+  @media (max-width: 380px) {
+    .wb-tab { padding: 7px 9px; font-size: 12px; }
+    .chapter.exam .col-head, .chapter.exam .row { grid-template-columns: 68px repeat(4, 1fr) 20px; }
+  }
 </style>
 </head>
 <body>
@@ -594,32 +659,28 @@
         <button class="sync-btn" id="syncBtn" type="button" title="GitHub 동기화 설정">⚙️ 동기화</button>
       </div>
     </div>
-    <p class="sub">틀렸거나 헷갈린 문제의 회독 칸을 톡 눌러 마킹해 둬. <b>문항 코드(G-01)</b>를 누르면 해설이 열리고, 아래 <b>📋 오답 번호 복사</b> 버튼으로 체크한 오답을 복사할 수 있어!</p>
+    <p class="sub" id="wbSub">틀렸거나 헷갈린 문제의 회독 칸을 톡 눌러 마킹해 둬. <b>문항 코드(G-01)</b>를 누르면 해설이 열리고, 아래 <b>📋 오답 번호 복사</b> 버튼으로 체크한 오답을 복사할 수 있어!</p>
     <div class="stats">
       <div class="stat">
-        <span class="stat-label">1회독 · 범규</span>
+        <span class="stat-label" id="lbl1">1회독 · 범규</span>
         <span class="stat-val" id="cnt1">0</span>
       </div>
       <div class="stat">
-        <span class="stat-label">2회독 · 수빈</span>
+        <span class="stat-label" id="lbl2">2회독 · 수빈</span>
         <span class="stat-val" id="cnt2">0</span>
       </div>
       <div class="stat">
-        <span class="stat-label">3회독 · 휴닝카이</span>
+        <span class="stat-label" id="lbl3">3회독 · 휴닝카이</span>
         <span class="stat-val" id="cnt3">0</span>
       </div>
     </div>
   </header>
 
+  <div class="exam-result" id="examResult" hidden></div>
+
   <div class="wb-tabs" id="wbTabs" hidden></div>
 
-  <div class="filters" role="tablist" aria-label="문항 필터">
-    <button class="chip active" type="button" data-filter="all">전체 60제</button>
-    <button class="chip" type="button" data-filter="any">틀린 문제만</button>
-    <button class="chip" type="button" data-filter="1">1회독 오답</button>
-    <button class="chip" type="button" data-filter="2">2회독 오답</button>
-    <button class="chip" type="button" data-filter="3">3회독 오답</button>
-  </div>
+  <div class="filters" id="wbFilters" role="tablist" aria-label="문항 필터"></div>
 
   <div class="chapters" id="chapters"></div>
 </div>
@@ -630,6 +691,7 @@
   <div class="bottom-inner">
     <button class="reset-btn" id="resetBtn" type="button">초기화</button>
     <button class="copy-btn" id="copyBtn" type="button">📋 오답 번호 복사 (<span id="totalMarked">0</span>)</button>
+    <button class="copy-btn" id="gradeBtn" type="button" hidden>✅ 채점하기</button>
   </div>
 </div>
 
@@ -682,6 +744,8 @@
   const WORKBOOKS = {
     wb1: {
       id: 'wb1',
+      type: 'review',
+      tab: '1권 도형 60제',
       title: '1권 도형 집중 마스터 60제',
       pageTitle: '1권 도형 OMR 체크판',
       prefix: 'G',
@@ -694,17 +758,404 @@
     }
   };
 
+  // ── 시험 채점 세트 (study-lab 과학 중1 개념 1회독 · 국어 탈내신 비문학) ──
+  // work/study-integration/build_omr_data.py 가 study-science.json / study-korean.json 에서 생성
+  const EXAM_WORKBOOKS = {
+  "sc101": {
+    "id": "sc101",
+    "type": "exam",
+    "title": "과학 중1 개념 1회독 (30제)",
+    "tab": "과학 개념 30제",
+    "pageTitle": "과학 중1 개념 1회독 OMR",
+    "tag": "SC101 ~ SC130",
+    "prefix": "SC",
+    "total": 30,
+    "choices": 4,
+    "codeBase": 100,
+    "answerBase": "https://junhojay0102.github.io/answer-plz/?code=",
+    "essayUrlBase": "https://junhojay0102.github.io/study-lab/?code=",
+    "sub": "종이 학습지로 푼 뒤 답을 <b>1~4번 버블</b>에 톡톡 찍고 아래 <b>✅ 채점하기</b>를 누르면 바로 채점돼. 문항 코드(<b>SC101</b>)를 누르면 해설이 열려!",
+    "chapters": [
+      {
+        "title": "1단원 · 생물의 다양성",
+        "sub": "SC101~SC105",
+        "items": [
+          {
+            "code": "SC101",
+            "no": 1,
+            "answer": 4,
+            "topic": "척추동물과 무척추동물"
+          },
+          {
+            "code": "SC102",
+            "no": 2,
+            "answer": 4,
+            "topic": "포유류의 특징"
+          },
+          {
+            "code": "SC103",
+            "no": 3,
+            "answer": 3,
+            "topic": "5계 분류"
+          },
+          {
+            "code": "SC104",
+            "no": 4,
+            "answer": 2,
+            "topic": "종의 개념"
+          },
+          {
+            "code": "SC105",
+            "no": 5,
+            "answer": 4,
+            "topic": "동물 분류"
+          }
+        ]
+      },
+      {
+        "title": "2단원 · 물질의 상태 변화",
+        "sub": "SC106~SC110",
+        "items": [
+          {
+            "code": "SC106",
+            "no": 6,
+            "answer": 3,
+            "topic": "상태 변화와 열의 출입"
+          },
+          {
+            "code": "SC107",
+            "no": 7,
+            "answer": 2,
+            "topic": "물이 얼 때의 변화"
+          },
+          {
+            "code": "SC108",
+            "no": 8,
+            "answer": 2,
+            "topic": "입자 배열과 상태"
+          },
+          {
+            "code": "SC109",
+            "no": 9,
+            "answer": 3,
+            "topic": "상태 변화 구분"
+          },
+          {
+            "code": "SC110",
+            "no": 10,
+            "answer": 4,
+            "topic": "상태 변화 종합"
+          }
+        ]
+      },
+      {
+        "title": "3단원 · 기체의 성질",
+        "sub": "SC111~SC115",
+        "items": [
+          {
+            "code": "SC111",
+            "no": 11,
+            "answer": 2,
+            "topic": "기체의 압력"
+          },
+          {
+            "code": "SC112",
+            "no": 12,
+            "answer": 2,
+            "topic": "보일의 법칙 계산"
+          },
+          {
+            "code": "SC113",
+            "no": 13,
+            "answer": 3,
+            "topic": "샤를의 법칙 계산"
+          },
+          {
+            "code": "SC114",
+            "no": 14,
+            "answer": 4,
+            "topic": "기체의 성질 종합"
+          },
+          {
+            "code": "SC115",
+            "no": 15,
+            "answer": 2,
+            "topic": "샤를의 법칙 적용"
+          }
+        ]
+      },
+      {
+        "title": "4단원 · 여러 가지 힘",
+        "sub": "SC116~SC120",
+        "items": [
+          {
+            "code": "SC116",
+            "no": 16,
+            "answer": 3,
+            "topic": "질량과 무게"
+          },
+          {
+            "code": "SC117",
+            "no": 17,
+            "answer": 3,
+            "topic": "탄성력과 용수철"
+          },
+          {
+            "code": "SC118",
+            "no": 18,
+            "answer": 4,
+            "topic": "마찰력"
+          },
+          {
+            "code": "SC119",
+            "no": 19,
+            "answer": 2,
+            "topic": "부력"
+          },
+          {
+            "code": "SC120",
+            "no": 20,
+            "answer": 2,
+            "topic": "합력과 힘의 평형"
+          }
+        ]
+      },
+      {
+        "title": "5단원 · 빛과 파동",
+        "sub": "SC121~SC125",
+        "items": [
+          {
+            "code": "SC121",
+            "no": 21,
+            "answer": 2,
+            "topic": "빛의 반사"
+          },
+          {
+            "code": "SC122",
+            "no": 22,
+            "answer": 2,
+            "topic": "빛의 굴절"
+          },
+          {
+            "code": "SC123",
+            "no": 23,
+            "answer": 1,
+            "topic": "거울과 렌즈"
+          },
+          {
+            "code": "SC124",
+            "no": 24,
+            "answer": 2,
+            "topic": "소리의 3요소"
+          },
+          {
+            "code": "SC125",
+            "no": 25,
+            "answer": 2,
+            "topic": "파동과 소리의 전달"
+          }
+        ]
+      },
+      {
+        "title": "6단원 · 지권의 변화 & 광합성 기초",
+        "sub": "SC126~SC130",
+        "items": [
+          {
+            "code": "SC126",
+            "no": 26,
+            "answer": 3,
+            "topic": "지구 내부 구조"
+          },
+          {
+            "code": "SC127",
+            "no": 27,
+            "answer": 4,
+            "topic": "암석의 분류"
+          },
+          {
+            "code": "SC128",
+            "no": 28,
+            "answer": 4,
+            "topic": "대륙 이동설과 판 구조론"
+          },
+          {
+            "code": "SC129",
+            "no": 29,
+            "answer": 2,
+            "topic": "광합성의 과정"
+          },
+          {
+            "code": "SC130",
+            "no": 30,
+            "answer": 2,
+            "topic": "광합성 산물 확인"
+          }
+        ]
+      }
+    ]
+  },
+  "kr101": {
+    "id": "kr101",
+    "type": "exam",
+    "title": "국어 탈내신 비문학 (객관식 12제)",
+    "tab": "국어 비문학 12제",
+    "pageTitle": "국어 탈내신 비문학 OMR",
+    "tag": "KR101 ~ KR115 · 객관식 12",
+    "prefix": "KR",
+    "total": 12,
+    "choices": 4,
+    "codeBase": 100,
+    "answerBase": "https://junhojay0102.github.io/answer-plz/?code=",
+    "essayUrlBase": "https://junhojay0102.github.io/study-lab/?code=",
+    "sub": "객관식 12문항은 <b>1~4번 버블</b>에 찍고 <b>✅ 채점하기</b>로 바로 채점! 서술형 4문항(KR104·108·112·116)은 각 세트 아래 <b>📝 AI 첨삭</b> 링크로 study-lab에서 확인해.",
+    "chapters": [
+      {
+        "title": "1세트 · 존 롤스 — 무지의 베일과 정의의 원칙",
+        "sub": "KR101~KR103",
+        "items": [
+          {
+            "code": "KR101",
+            "no": 1,
+            "answer": 4,
+            "topic": "지문 내용 일치"
+          },
+          {
+            "code": "KR102",
+            "no": 2,
+            "answer": 1,
+            "topic": "명제 O/X 판단"
+          },
+          {
+            "code": "KR103",
+            "no": 3,
+            "answer": 1,
+            "topic": "논리 적용"
+          }
+        ],
+        "essay": {
+          "code": "KR104",
+          "no": 4,
+          "topic": "서술형 · 근거 쓰기",
+          "stem": "롤스의 무지의 베일이 왜 공정한 원칙을 고르는 데 도움이 되는지, 윗글의 구체적인 내용(사람들이 모르는 것, 차등의 원칙·평등한 자유의 원칙 등)을 근거로 2~3문장으로 서술하시오.",
+          "url": "https://junhojay0102.github.io/study-lab/?code=KR104"
+        }
+      },
+      {
+        "title": "2세트 · 토마스 쿤 — 정상과학과 패러다임 전환",
+        "sub": "KR105~KR107",
+        "items": [
+          {
+            "code": "KR105",
+            "no": 5,
+            "answer": 3,
+            "topic": "지문 내용 일치"
+          },
+          {
+            "code": "KR106",
+            "no": 6,
+            "answer": 1,
+            "topic": "명제 O/X 판단"
+          },
+          {
+            "code": "KR107",
+            "no": 7,
+            "answer": 3,
+            "topic": "논리 적용"
+          }
+        ],
+        "essay": {
+          "code": "KR108",
+          "no": 8,
+          "topic": "서술형 · 근거 쓰기",
+          "stem": "쿤이 말하는 ‘정상과학’과 ‘과학 혁명’의 차이를 윗글의 구체적인 개념(패러다임, 이상 현상 등)을 들어 2~3문장으로 설명하시오.",
+          "url": "https://junhojay0102.github.io/study-lab/?code=KR108"
+        }
+      },
+      {
+        "title": "3세트 · 대니얼 카너먼 — 시스템 1·2와 인지 편향",
+        "sub": "KR109~KR111",
+        "items": [
+          {
+            "code": "KR109",
+            "no": 9,
+            "answer": 4,
+            "topic": "지문 내용 일치"
+          },
+          {
+            "code": "KR110",
+            "no": 10,
+            "answer": 2,
+            "topic": "명제 O/X 판단"
+          },
+          {
+            "code": "KR111",
+            "no": 11,
+            "answer": 1,
+            "topic": "논리 적용"
+          }
+        ],
+        "essay": {
+          "code": "KR112",
+          "no": 12,
+          "topic": "서술형 · 근거 쓰기",
+          "stem": "카너먼이 말하는 시스템 1과 시스템 2의 특징을 비교하고, 시스템 2를 깨워야 하는 이유를 윗글의 구체적인 예(방망이와 공 문제, 인지 편향 등)를 들어 2~3문장으로 서술하시오.",
+          "url": "https://junhojay0102.github.io/study-lab/?code=KR112"
+        }
+      },
+      {
+        "title": "4세트 · 발터 벤야민 — 기술복제시대의 예술과 아우라",
+        "sub": "KR113~KR115",
+        "items": [
+          {
+            "code": "KR113",
+            "no": 13,
+            "answer": 3,
+            "topic": "지문 내용 일치"
+          },
+          {
+            "code": "KR114",
+            "no": 14,
+            "answer": 1,
+            "topic": "명제 O/X 판단"
+          },
+          {
+            "code": "KR115",
+            "no": 15,
+            "answer": 2,
+            "topic": "논리 적용"
+          }
+        ],
+        "essay": {
+          "code": "KR116",
+          "no": 16,
+          "topic": "서술형 · 근거 쓰기",
+          "stem": "벤야민이 말하는 ‘아우라’의 의미와, 기술 복제가 예술에 가져온 변화를 윗글의 구체적인 예(사진·영화, 제의, 정치의 미학화 등)를 들어 2~3문장으로 서술하시오.",
+          "url": "https://junhojay0102.github.io/study-lab/?code=KR116"
+        }
+      }
+    ]
+  }
+};
+
+  // 시험 세트를 WORKBOOKS에 합친다 (wb1 → sc101 → kr101 순).
+  Object.keys(EXAM_WORKBOOKS).forEach(function(id) { WORKBOOKS[id] = EXAM_WORKBOOKS[id]; });
+
   const LS = {
     marks: function(wb) { return 'omr.v1.' + wb + '.marks'; },
-    updatedAt: function(wb) { return 'omr.v1.' + wb + '.updatedAt'; },
+    answers: function(wb) { return 'omr.v1.' + wb + '.answers'; },
     base: function(wb) { return 'omr.v1.' + wb + '.base'; },
+    baseAnswers: function(wb) { return 'omr.v1.' + wb + '.baseAnswers'; },
+    graded: function(wb) { return 'omr.v1.' + wb + '.graded'; },
+    updatedAt: function(wb) { return 'omr.v1.' + wb + '.updatedAt'; },
     pat: 'omr.v1.pat'
   };
 
   /* ================= 상태 ================= */
   const state = {
     wb: 'wb1',
-    marks: {},            // 이 기기의 현재 마킹 { "G-08": ["1","2"] }
+    marks: {},            // 이 기기의 현재 마킹 { "G-08": ["1","2"] } (wb1 회독 체크)
+    answers: {},          // 이 기기의 현재 답안 { "SC101": 4 } (시험 채점 세트)
+    graded: false,        // 시험 세트 채점 결과 표시 여부
     filter: 'all',
     rev: 0,               // 로컬 변경 revision (push 중 변경 감지용)
     token: null,
@@ -727,12 +1178,47 @@
   function pad2(n) { return String(n).padStart(2, '0'); }
 
   function allCodes(wb) {
+    if (wb && wb.type === 'exam') {
+      // 채점 대상(객관식) 문항 코드
+      return examItems(wb).map(function(it) { return it.code; });
+    }
     const out = [];
     for (let n = 1; n <= wb.total; n++) out.push(wb.prefix + '-' + pad2(n));
     return out;
   }
 
   function codeFor(wb, n) { return wb.prefix + '-' + pad2(n); }
+
+  function isExam(wbId) {
+    const wb = WORKBOOKS[wbId];
+    return !!(wb && wb.type === 'exam');
+  }
+  function examItems(wb) {
+    const out = [];
+    if (wb && wb.type === 'exam') {
+      wb.chapters.forEach(function(ch) { (ch.items || []).forEach(function(it) { out.push(it); }); });
+    }
+    return out;
+  }
+  function examItemByCode(wb, code) {
+    const items = examItems(wb);
+    for (let i = 0; i < items.length; i++) if (items[i].code === code) return items[i];
+    return null;
+  }
+  function examStats(wb) {
+    const items = examItems(wb);
+    let answered = 0, correct = 0, wrong = 0, blank = 0;
+    items.forEach(function(it) {
+      const a = state.answers[it.code];
+      if (a == null) { blank++; return; }
+      answered++;
+      if (Number(a) === it.answer) correct++; else wrong++;
+    });
+    return { total: items.length, answered: answered, correct: correct, wrong: wrong, blank: blank };
+  }
+  function examAnswerUrl(wb, code) {
+    return (wb && wb.answerBase ? wb.answerBase : ANSWER_BASE) + encodeURIComponent(code);
+  }
 
   function answerUrl(code) { return ANSWER_BASE + encodeURIComponent(code); }
 
@@ -779,6 +1265,55 @@
         if (VALID_ROUNDS.indexOf(s) !== -1) set.add(s);
       });
       if (set.size) out[code] = Array.from(set).sort();
+    });
+    return out;
+  }
+
+  // 시험 세트 답안 정규화: { "SC101": 1~4 } (객관식 선택 번호만)
+  function normAnswers(obj, wbId) {
+    const out = {};
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+    const wb = WORKBOOKS[wbId];
+    if (!wb || wb.type !== 'exam') return out;
+    const valid = new Set(allCodes(wb));
+    Object.keys(obj).forEach(function(code) {
+      if (!valid.has(code)) return;
+      const n = Number(obj[code]);
+      if (Number.isInteger(n) && n >= 1 && n <= wb.choices) out[code] = n;
+    });
+    return out;
+  }
+  function sameAnswers(a, b) {
+    a = a || {}; b = b || {};
+    const ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (let i = 0; i < ka.length; i++) {
+      const k = ka[i];
+      if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+      if (Number(a[k]) !== Number(b[k])) return false;
+    }
+    return true;
+  }
+  // 답안 3-way 병합 (단일 선택이라 양쪽이 동시에 바꾼 문항은 이 기기 값을 우선)
+  function mergeAnswers3(base, local, remote) {
+    base = base || {}; local = local || {}; remote = remote || {};
+    const out = {};
+    const codes = new Set(Object.keys(base).concat(Object.keys(local), Object.keys(remote)));
+    codes.forEach(function(code) {
+      const hasB = Object.prototype.hasOwnProperty.call(base, code);
+      const hasL = Object.prototype.hasOwnProperty.call(local, code);
+      const hasR = Object.prototype.hasOwnProperty.call(remote, code);
+      const b = hasB ? Number(base[code]) : undefined;
+      const l = hasL ? Number(local[code]) : undefined;
+      const r = hasR ? Number(remote[code]) : undefined;
+      const lChanged = l !== b;
+      const rChanged = r !== b;
+      let m;
+      if (!lChanged && !rChanged) m = l;
+      else if (!lChanged) m = r;
+      else if (!rChanged) m = l;
+      else m = l;
+      if (m != null) out[code] = m;
     });
     return out;
   }
@@ -834,6 +1369,29 @@
   function writeLocalUpdatedAt(id, iso) {
     if (iso) writeLS(LS.updatedAt(id), iso);
   }
+  function readLocalAnswers(id) {
+    const raw = readLS(LS.answers(id));
+    if (raw == null) return undefined;
+    try { return normAnswers(JSON.parse(raw), id); } catch (e) { return undefined; }
+  }
+  function writeLocalAnswers(id, answers) {
+    writeLS(LS.answers(id), JSON.stringify(answers || {}));
+  }
+  function readLocalBaseAnswers(id) {
+    const raw = readLS(LS.baseAnswers(id));
+    if (raw == null) return null;
+    try { return normAnswers(JSON.parse(raw), id); } catch (e) { return null; }
+  }
+  function writeLocalBaseAnswers(id, answers) {
+    writeLS(LS.baseAnswers(id), JSON.stringify(answers || {}));
+  }
+  function readLocalGraded(id) {
+    return readLS(LS.graded(id)) === '1';
+  }
+  function writeLocalGraded(id, on) {
+    if (on) writeLS(LS.graded(id), '1');
+    else removeLS(LS.graded(id));
+  }
 
   function readToken() {
     const t = readLS(LS.pat);
@@ -850,10 +1408,12 @@
       const w = wbs[id];
       if (!w || typeof w !== 'object') return;
       const cfg = WORKBOOKS[id];
-      out.workbooks[id] = {
+      const entry = {
         title: (typeof w.title === 'string' && w.title) ? w.title : (cfg ? cfg.title : id),
         marks: normMarks(w.marks, id)
       };
+      if (isExam(id)) entry.answers = normAnswers(w.answers, id);
+      out.workbooks[id] = entry;
     });
     return out;
   }
@@ -862,9 +1422,12 @@
     const ids = new Set(Object.keys(a.workbooks || {}).concat(Object.keys(b.workbooks || {})));
     let same = true;
     ids.forEach(function(id) {
-      const ma = (a.workbooks[id] && a.workbooks[id].marks) || {};
-      const mb = (b.workbooks[id] && b.workbooks[id].marks) || {};
-      if (!sameMarks(ma, mb)) same = false;
+      const wa = a.workbooks[id] || {};
+      const wb2 = b.workbooks[id] || {};
+      if (!sameMarks(wa.marks || {}, wb2.marks || {})) same = false;
+      if (isExam(id) || wa.answers || wb2.answers) {
+        if (!sameAnswers(wa.answers || {}, wb2.answers || {})) same = false;
+      }
     });
     return same;
   }
@@ -887,10 +1450,17 @@
       let m;
       if (lMarks === undefined) m = rMarks;      // 이 기기에 로컬 데이터가 없으면 원격 그대로
       else m = merge3(bMarks, lMarks, rMarks);
-      merged.workbooks[id] = {
+      const entry = {
         title: (cfg && cfg.title) || (rw && rw.title) || id,
         marks: m
       };
+      if (isExam(id)) {
+        const rAns = (rw && rw.answers) || {};
+        const lAns = readLocalAnswers(id);
+        const bAns = readLocalBaseAnswers(id) || {};
+        entry.answers = (lAns === undefined) ? rAns : mergeAnswers3(bAns, lAns, rAns);
+      }
+      merged.workbooks[id] = entry;
     });
     return merged;
   }
@@ -898,6 +1468,15 @@
   function buildCommitMessage(doc) {
     const wb = WORKBOOKS[state.wb];
     if (!wb) return 'OMR 마킹 업데이트';
+    if (wb.type === 'exam') {
+      const wEx = doc.workbooks[state.wb] || {};
+      const ans = wEx.answers || {};
+      let answered = 0, correct = 0;
+      examItems(wb).forEach(function(it) {
+        if (ans[it.code] != null) { answered++; if (Number(ans[it.code]) === it.answer) correct++; }
+      });
+      return 'OMR 채점 업데이트 (' + wb.title + ' · 응답 ' + answered + '/' + wb.total + ' · ' + correct + '점)';
+    }
     const w = doc.workbooks[state.wb];
     const marks = (w && w.marks) || {};
     let c1 = 0, c2 = 0, c3 = 0;
@@ -1040,7 +1619,8 @@
 
   /* ================= 로컬 변경 → 저장 → 푸시 예약 ================= */
   function persistLocalChange() {
-    writeLocalMarks(state.wb, state.marks);
+    if (isExam(state.wb)) writeLocalAnswers(state.wb, state.answers);
+    else writeLocalMarks(state.wb, state.marks);
     writeLocalUpdatedAt(state.wb, new Date().toISOString());
     state.rev++;
   }
@@ -1061,14 +1641,19 @@
     ids.forEach(function(id) {
       const m = cloneMarks(mergedDoc.workbooks[id].marks);
       writeLocalBase(id, m);
+      const exam = isExam(id);
+      const a = exam ? cloneMarks(mergedDoc.workbooks[id].answers || {}) : null;
+      if (exam) writeLocalBaseAnswers(id, a);
       if (id === state.wb) {
         if (state.rev === revAtStart) {
           state.marks = cloneMarks(m);
           writeLocalMarks(id, state.marks);
+          if (exam) { state.answers = cloneMarks(a); writeLocalAnswers(id, state.answers); }
           writeLocalUpdatedAt(id, updatedAtIso);
         }
       } else {
         writeLocalMarks(id, m);
+        if (exam) writeLocalAnswers(id, a);
         writeLocalUpdatedAt(id, updatedAtIso);
       }
     });
@@ -1159,6 +1744,21 @@
       } else if (WORKBOOKS[id]) {
         writeLocalMarks(id, merged);
       }
+
+      if (isExam(id)) {
+        const rAns = (rw && rw.answers) || {};
+        const lAns = readLocalAnswers(id);
+        const bAns = readLocalBaseAnswers(id) || {};
+        const mergedAns = (lAns === undefined) ? rAns : mergeAnswers3(bAns, lAns, rAns);
+        writeLocalBaseAnswers(id, rAns);
+        if (lAns === undefined || !sameAnswers(mergedAns, lAns)) {
+          writeLocalAnswers(id, mergedAns);
+          writeLocalUpdatedAt(id, remoteDoc.updated_at || new Date().toISOString());
+        }
+        if (!sameAnswers(mergedAns, rAns)) needPush = true;
+        if (id === state.wb) state.answers = cloneMarks(mergedAns);
+        else if (WORKBOOKS[id]) writeLocalAnswers(id, mergedAns);
+      }
     });
 
     renderBoard();
@@ -1199,6 +1799,189 @@
   const rowRefs = new Map();
 
   function renderBoard() {
+    const wb = WORKBOOKS[state.wb];
+    if (!wb) return;
+    if (wb.type === 'exam') renderExamBoard();
+    else renderReviewBoard();
+  }
+
+  function renderExamBoard() {
+    const wb = WORKBOOKS[state.wb];
+    if (!wb) return;
+    const container = $('chapters');
+    container.innerHTML = '';
+    rowRefs.clear();
+
+    wb.chapters.forEach(function(ch) {
+      const card = document.createElement('section');
+      card.className = 'chapter exam';
+
+      const head = document.createElement('div');
+      head.className = 'ch-head';
+      head.innerHTML = '<h2 class="ch-title"></h2><span class="ch-sub"></span>';
+      head.querySelector('.ch-title').textContent = ch.title;
+      head.querySelector('.ch-sub').textContent = ch.sub || '';
+      card.appendChild(head);
+
+      const colHead = document.createElement('div');
+      colHead.className = 'col-head';
+      let chHtml = '<span>문항</span>';
+      for (let c = 1; c <= wb.choices; c++) chHtml += '<span>' + c + '</span>';
+      chHtml += '<span></span>';
+      colHead.innerHTML = chHtml;
+      card.appendChild(colHead);
+
+      (ch.items || []).forEach(function(it) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.dataset.code = it.code;
+
+        const link = document.createElement('a');
+        link.className = 'q-link';
+        link.href = examAnswerUrl(wb, it.code);
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.title = it.code + ' 해설 열기 (answer-plz)';
+        link.setAttribute('aria-label', it.code + ' 해설 열기');
+        link.innerHTML = '<span></span><span class="ext">↗</span>';
+        link.firstChild.textContent = it.code;
+        row.appendChild(link);
+
+        const btns = {};
+        for (let c = 1; c <= wb.choices; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'bubble-cell';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'omr-btn';
+          btn.textContent = String(c);
+          btn.dataset.choice = String(c);
+          btn.setAttribute('aria-pressed', 'false');
+          btn.setAttribute('aria-label', it.code + ' ' + c + '번');
+          btn.addEventListener('click', function() { toggleExamAnswer(it.code, c); });
+          cell.appendChild(btn);
+          row.appendChild(cell);
+          btns[String(c)] = btn;
+        }
+
+        const verdict = document.createElement('span');
+        verdict.className = 'verdict';
+        verdict.setAttribute('aria-hidden', 'true');
+        row.appendChild(verdict);
+
+        rowRefs.set(it.code, { row: row, link: link, btns: btns, verdict: verdict, item: it });
+        card.appendChild(row);
+        updateExamRowVisual(it.code);
+      });
+
+      if (ch.essay) {
+        const e = ch.essay;
+        const er = document.createElement('div');
+        er.className = 'essay-row';
+        er.dataset.code = e.code;
+        const ecode = document.createElement('a');
+        ecode.className = 'essay-code';
+        ecode.href = examAnswerUrl(wb, e.code);
+        ecode.target = '_blank';
+        ecode.rel = 'noopener';
+        ecode.title = e.code + ' 모범 답안·채점 기준 열기 (answer-plz)';
+        ecode.setAttribute('aria-label', e.code + ' 모범 답안·채점 기준 열기');
+        ecode.innerHTML = '<span></span><span class="ext">↗</span>';
+        ecode.firstChild.textContent = e.code;
+        er.appendChild(ecode);
+        const et = document.createElement('span');
+        et.className = 'essay-topic';
+        et.textContent = (e.topic || '서술형 · 근거 쓰기');
+        er.appendChild(et);
+        const elink = document.createElement('a');
+        elink.className = 'essay-link';
+        elink.href = (wb.essayUrlBase || 'https://junhojay0102.github.io/study-lab/?code=') + encodeURIComponent(e.code);
+        elink.target = '_blank';
+        elink.rel = 'noopener';
+        elink.textContent = '📝 AI 첨삭 →';
+        elink.setAttribute('aria-label', e.code + ' study-lab AI 서술형 첨삭 열기');
+        er.appendChild(elink);
+        if (e.stem) {
+          const es = document.createElement('span');
+          es.className = 'essay-stem';
+          es.textContent = e.stem;
+          er.appendChild(es);
+        }
+        card.appendChild(er);
+      }
+
+      const empty = document.createElement('div');
+      empty.className = 'empty-note';
+      empty.textContent = '해당 조건에 맞는 문항이 없어.';
+      card.appendChild(empty);
+
+      container.appendChild(card);
+    });
+
+    updateStats();
+    applyFilter();
+  }
+
+  function updateExamRowVisual(code) {
+    const wb = WORKBOOKS[state.wb];
+    const refs = rowRefs.get(code);
+    if (!wb || wb.type !== 'exam' || !refs || !refs.item) return;
+    const it = refs.item;
+    const raw = state.answers[code];
+    const picked = raw != null ? Number(raw) : null;
+    const graded = !!state.graded;
+    const isRight = picked != null && picked === it.answer;
+    refs.row.classList.toggle('is-correct', graded && isRight);
+    refs.row.classList.toggle('is-wrong', graded && picked != null && !isRight);
+    refs.row.classList.toggle('is-blank', graded && picked == null);
+    refs.link.classList.toggle('has-mark', picked != null);
+    for (let c = 1; c <= wb.choices; c++) {
+      const btn = refs.btns[String(c)];
+      if (!btn) continue;
+      const on = picked === c;
+      btn.classList.toggle('checked', on);
+      btn.classList.toggle('right', graded && on && isRight);
+      btn.classList.toggle('wrong', graded && on && !isRight);
+      btn.classList.toggle('key', graded && !on && c === it.answer);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', code + ' ' + c + '번' + (graded && c === it.answer ? ' (정답)' : ''));
+    }
+    if (refs.verdict) {
+      refs.verdict.textContent = graded ? (isRight ? '○' : (picked == null ? '–' : '✕')) : '';
+      refs.verdict.className = 'verdict' + (graded ? (isRight ? ' ok' : (picked == null ? ' blank' : ' ng')) : '');
+    }
+  }
+
+  function toggleExamAnswer(code, choice) {
+    const wb = WORKBOOKS[state.wb];
+    if (!wb || wb.type !== 'exam') return;
+    if (Number(state.answers[code]) === Number(choice)) delete state.answers[code];
+    else state.answers[code] = Number(choice);
+    persistLocalChange();
+    updateExamRowVisual(code);
+    updateStats();
+    applyFilter();
+    schedulePush();
+  }
+
+  function handleExamGrade() {
+    const wb = WORKBOOKS[state.wb];
+    if (!wb || wb.type !== 'exam') return;
+    const s = examStats(wb);
+    if (!state.graded) {
+      if (s.answered === 0) { toast('아직 찍은 답이 없어! 1~4번 버블을 먼저 눌러 줘'); return; }
+      state.graded = true;
+      writeLocalGraded(state.wb, true);
+      toast(s.blank ? ('채점 완료! 미응답 ' + s.blank + '문항은 오답 처리했어') : '채점 완료!');
+    } else {
+      toast('다시 채점했어!');
+    }
+    updateChrome();
+    renderBoard();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  function renderReviewBoard() {
     const wb = WORKBOOKS[state.wb];
     if (!wb) return;
     const container = $('chapters');
@@ -1291,6 +2074,24 @@
   function updateStats() {
     const wb = WORKBOOKS[state.wb];
     if (!wb) return;
+    if (wb.type === 'exam') {
+      const s = examStats(wb);
+      $('lbl1').textContent = state.graded ? '맞음' : '응답';
+      $('lbl2').textContent = state.graded ? '틀림' : '미응답';
+      $('lbl3').textContent = '점수';
+      if (state.graded) {
+        $('cnt1').textContent = s.correct;
+        $('cnt2').textContent = s.total - s.correct;
+        $('cnt3').textContent = s.correct + '/' + s.total;
+      } else {
+        $('cnt1').textContent = s.answered;
+        $('cnt2').textContent = s.blank;
+        $('cnt3').textContent = '—';
+      }
+      $('totalMarked').textContent = s.answered;
+      renderExamResult(s);
+      return;
+    }
     let c1 = 0, c2 = 0, c3 = 0, any = 0;
     allCodes(wb).forEach(function(code) {
       const m = getRounds(code);
@@ -1306,26 +2107,115 @@
   }
 
   function applyFilter() {
+    const wb = WORKBOOKS[state.wb];
+    const exam = !!(wb && wb.type === 'exam');
     document.querySelectorAll('.chapter').forEach(function(chEl) {
       let visibleCount = 0;
       chEl.querySelectorAll('.row').forEach(function(row) {
-        const m = getRounds(row.dataset.code);
         let show = true;
-        if (state.filter === 'any') show = m.length > 0;
-        else if (state.filter !== 'all') show = m.indexOf(state.filter) !== -1;
+        if (exam) {
+          const it = examItemByCode(wb, row.dataset.code);
+          const a = state.answers[row.dataset.code];
+          const ok = a != null && it && Number(a) === it.answer;
+          if (state.filter === 'wrong') show = !ok;
+          else if (state.filter === 'correct') show = ok;
+          else if (state.filter === 'blank') show = a == null;
+        } else {
+          const m = getRounds(row.dataset.code);
+          if (state.filter === 'any') show = m.length > 0;
+          else if (state.filter !== 'all') show = m.indexOf(state.filter) !== -1;
+        }
         row.classList.toggle('hidden', !show);
         if (show) visibleCount++;
       });
+      const essay = chEl.querySelector('.essay-row');
+      if (essay) essay.style.display = state.filter === 'all' ? 'flex' : 'none';
       const empty = chEl.querySelector('.empty-note');
       if (empty) empty.style.display = visibleCount === 0 ? 'block' : 'none';
     });
+  }
+
+  function filterDefs(wb) {
+    if (wb.type === 'exam') {
+      return [['all', '전체 ' + wb.total], ['wrong', '틀린 문제만'], ['correct', '맞은 문제만'], ['blank', '안 푼 문제']];
+    }
+    return [['all', '전체 60제'], ['any', '틀린 문제만'], ['1', '1회독 오답'], ['2', '2회독 오답'], ['3', '3회독 오답']];
+  }
+
+  function renderFilters() {
+    const wb = WORKBOOKS[state.wb];
+    const wrap = $('wbFilters');
+    if (!wb || !wrap) return;
+    wrap.innerHTML = '';
+    filterDefs(wb).forEach(function(f) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (state.filter === f[0] ? ' active' : '');
+      btn.dataset.filter = f[0];
+      btn.textContent = f[1];
+      wrap.appendChild(btn);
+    });
+  }
+
+  function updateChrome() {
+    const wb = WORKBOOKS[state.wb];
+    if (!wb) return;
+    const exam = wb.type === 'exam';
+    const sub = $('wbSub');
+    if (sub) sub.innerHTML = exam ? wb.sub : '틀렸거나 헷갈린 문제의 회독 칸을 톡 눌러 마킹해 둬. <b>문항 코드(G-01)</b>를 누르면 해설이 열리고, 아래 <b>📋 오답 번호 복사</b> 버튼으로 체크한 오답을 복사할 수 있어!';
+    if (!exam) {
+      $('lbl1').textContent = '1회독 · 범규';
+      $('lbl2').textContent = '2회독 · 수빈';
+      $('lbl3').textContent = '3회독 · 휴닝카이';
+      $('examResult').hidden = true;
+      $('examResult').innerHTML = '';
+    }
+    $('copyBtn').hidden = exam;
+    $('gradeBtn').hidden = !exam;
+    if (exam) $('gradeBtn').textContent = state.graded ? '🔄 다시 채점하기' : '✅ 채점하기';
+    renderFilters();
+  }
+
+  function renderExamResult(s) {
+    const el = $('examResult');
+    const wb = WORKBOOKS[state.wb];
+    if (!wb || wb.type !== 'exam' || !state.graded) {
+      el.hidden = true; el.innerHTML = '';
+      return;
+    }
+    el.hidden = false;
+    const pct = s.total ? Math.round(s.correct / s.total * 100) : 0;
+    const items = examItems(wb);
+    const wrongCodes = [], blankCodes = [];
+    items.forEach(function(it) {
+      const a = state.answers[it.code];
+      if (a == null) blankCodes.push(it.code);
+      else if (Number(a) !== it.answer) wrongCodes.push(it.code);
+    });
+    let html = '<div class="exam-result-top"><span class="exam-score">' + s.correct + ' / ' + s.total + '점</span>' +
+      '<span class="exam-pct">' + pct + '%</span>' +
+      '<button type="button" class="sync-btn" id="examCopyBtn">📋 결과 복사</button></div>';
+    if (!wrongCodes.length && !blankCodes.length) {
+      html += '<p class="exam-result-sub">전부 맞혔어! 🎉</p>';
+    } else {
+      const parts = [];
+      if (wrongCodes.length) parts.push('틀린 문제 ' + wrongCodes.length + '개: <b>' + wrongCodes.join(', ') + '</b>');
+      if (blankCodes.length) parts.push('미응답 ' + blankCodes.length + '개(오답 처리): <b>' + blankCodes.join(', ') + '</b>');
+      html += '<p class="exam-result-sub">' + parts.join(' · ') + '</p>';
+    }
+    if (wb.id === 'kr101') {
+      html += '<p class="exam-result-sub">서술형 4문항(KR104·KR108·KR112·KR116)은 아래 카드의 <b>📝 AI 첨삭</b>으로 study-lab에서 확인해.</p>';
+    }
+    el.innerHTML = html;
+    const copyBtn = $('examCopyBtn');
+    if (copyBtn) copyBtn.addEventListener('click', handleCopyExamClick);
   }
 
   function renderWorkbookHeader() {
     const wb = WORKBOOKS[state.wb];
     document.title = wb.pageTitle || wb.title;
     $('wbPageTitle').textContent = wb.pageTitle || wb.title;
-    $('wbTag').textContent = wb.prefix + '-' + pad2(1) + ' ~ ' + wb.prefix + '-' + pad2(wb.total);
+    $('wbTag').textContent = wb.tag || (wb.prefix + '-' + pad2(1) + ' ~ ' + wb.prefix + '-' + pad2(wb.total));
     const tabWrap = $('wbTabs');
     const ids = Object.keys(WORKBOOKS);
     if (ids.length > 1) {
@@ -1335,7 +2225,7 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'wb-tab' + (id === state.wb ? ' active' : '');
-        b.textContent = WORKBOOKS[id].title;
+        b.textContent = WORKBOOKS[id].tab || WORKBOOKS[id].title;
         b.addEventListener('click', function() { switchWorkbook(id); });
         tabWrap.appendChild(b);
       });
@@ -1348,8 +2238,12 @@
     if (!WORKBOOKS[id] || id === state.wb) return;
     state.wb = id;
     state.marks = readLocalMarks(id) || {};
+    state.answers = isExam(id) ? (readLocalAnswers(id) || {}) : {};
+    state.graded = isExam(id) ? readLocalGraded(id) : false;
+    state.filter = 'all';
     state.rev++;
     renderWorkbookHeader();
+    updateChrome();
     renderBoard();
     try {
       const url = new URL(location.href);
@@ -1423,6 +2317,35 @@
       toast('복사에 실패했어요. 아래 내용을 길게 눌러 수동으로 복사해 줘');
       try { window.prompt('오답 번호 (수동 복사)', text); } catch (e) {}
     }
+  }
+
+  function buildExamCopyText() {
+    const wb = WORKBOOKS[state.wb];
+    const items = examItems(wb);
+    const s = examStats(wb);
+    const pct = s.total ? Math.round(s.correct / s.total * 100) : 0;
+    const wrongCodes = [], blankCodes = [];
+    items.forEach(function(it) {
+      const a = state.answers[it.code];
+      if (a == null) blankCodes.push(it.code);
+      else if (Number(a) !== it.answer) wrongCodes.push(it.code);
+    });
+    const lines = [];
+    lines.push('[' + wb.title + ' · OMR 채점 결과]');
+    lines.push((wb.id === 'kr101' ? '객관식: ' : '점수: ') + s.correct + ' / ' + s.total + ' (' + pct + '%)');
+    if (wrongCodes.length) lines.push('틀린 문제(' + wrongCodes.length + '): ' + wrongCodes.join(', '));
+    if (blankCodes.length) lines.push('미응답(' + blankCodes.length + '): ' + blankCodes.join(', '));
+    if (!wrongCodes.length && !blankCodes.length) lines.push('틀린 문제: 없음 (전부 정답!)');
+    if (wb.id === 'kr101') lines.push('서술형 4문항(KR104, KR108, KR112, KR116)은 study-lab에서 AI 첨삭까지 확인!');
+    return lines.join('\n');
+  }
+
+  async function handleCopyExamClick() {
+    if (!state.graded) { toast('먼저 채점하기를 눌러 줘'); return; }
+    const text = buildExamCopyText();
+    const ok = await copyToClipboard(text);
+    if (ok) toast('채점 결과 복사 완료! 채팅에 붙여넣어 주면 돼');
+    else toast('복사에 실패했어요. 결과를 길게 눌러 수동으로 복사해 줘');
   }
 
   /* ================= 동기화 설정 모달 ================= */
@@ -1539,13 +2462,12 @@
   }
 
   /* ================= 이벤트 연결 ================= */
-  document.querySelectorAll('.chip').forEach(function(chip) {
-    chip.addEventListener('click', function() {
-      document.querySelectorAll('.chip').forEach(function(c) { c.classList.remove('active'); });
-      chip.classList.add('active');
-      state.filter = chip.dataset.filter;
-      applyFilter();
-    });
+  $('wbFilters').addEventListener('click', function(e) {
+    const chip = e.target && e.target.closest ? e.target.closest('.chip') : null;
+    if (!chip) return;
+    state.filter = chip.dataset.filter;
+    $('wbFilters').querySelectorAll('.chip').forEach(function(c) { c.classList.toggle('active', c === chip); });
+    applyFilter();
   });
 
   const resetBtn = $('resetBtn');
@@ -1563,14 +2485,26 @@
     clearTimeout(state.resetTimer);
     resetBtn.classList.remove('confirming');
     resetBtn.textContent = '초기화';
-    state.marks = {};
-    persistLocalChange();
-    renderBoard();
-    schedulePush();
-    toast('전체 마킹을 초기화했어요');
+    if (isExam(state.wb)) {
+      state.answers = {};
+      state.graded = false;
+      writeLocalGraded(state.wb, false);
+      persistLocalChange();
+      updateChrome();
+      renderBoard();
+      schedulePush();
+      toast('답안을 초기화했어요');
+    } else {
+      state.marks = {};
+      persistLocalChange();
+      renderBoard();
+      schedulePush();
+      toast('전체 마킹을 초기화했어요');
+    }
   });
 
   $('copyBtn').addEventListener('click', handleCopyClick);
+  $('gradeBtn').addEventListener('click', handleExamGrade);
 
   $('syncBtn').addEventListener('click', openSyncModal);
   $('syncBadge').addEventListener('click', openSyncModal);
@@ -1610,8 +2544,11 @@
     state.wb = readInitWb();
     state.token = readToken();
     state.marks = readLocalMarks(state.wb) || {};
+    state.answers = isExam(state.wb) ? (readLocalAnswers(state.wb) || {}) : {};
+    state.graded = isExam(state.wb) ? readLocalGraded(state.wb) : false;
     updateModalInfo();
     renderWorkbookHeader();
+    updateChrome();
     renderBoard();
     updateStatusUI();
 
@@ -1626,13 +2563,15 @@
 
   // 디버그 / 테스트·외부 연동용 (읽기 위주)
   window.OMR = {
-    version: '1.0.0',
+    version: '1.1.0',
     repo: REPO,
     workbookId: function() { return state.wb; },
     getState: function() {
       return {
         wb: state.wb,
         marks: cloneMarks(state.marks),
+        answers: cloneMarks(state.answers),
+        graded: !!state.graded,
         filter: state.filter,
         syncStatus: state.syncStatus,
         lastError: state.lastError,
@@ -1641,7 +2580,10 @@
         hasToken: !!state.token
       };
     },
-    buildCopyText: buildCopyText,
+    buildCopyText: function() {
+      return isExam(state.wb) ? buildExamCopyText() : buildCopyText();
+    },
+    gradeNow: handleExamGrade,
     syncNow: function() { if (state.token) { clearTimeout(state.pushTimer); state.pushTimer = null; return runPush(); } return Promise.resolve(); },
     reloadRemote: loadRemoteAndMerge,
     openSyncModal: openSyncModal
