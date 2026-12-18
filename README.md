@@ -94,6 +94,7 @@
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 체크판 본체 (정적 1파일, 빌드 없음) — 크림 종이·코랄 레드 OMR UI, 다크모드 대응 |
+| `english.html` | 4번째 `영어` 탭 허브 — HYP English·다락원 MP3로 바로 가는 모바일 카드 UI (인라인 CSS, 다크모드 대응) |
 | `data/marks.json` | 마킹 데이터 (3박자가 함께 읽는 파일) |
 | `app-config.json` | 안드로이드 앱 `학습지원.apk`가 읽는 원격 설정 (탭 순서·라벨·시작 URL) |
 | `.nojekyll` | GitHub Pages가 Jekyll 처리 없이 정적 파일을 그대로 서빙 |
@@ -105,19 +106,19 @@ APK를 다시 만들지 않고 이 파일만 고쳐 푸시하면 앱의 탭 구�
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "tabs": [
     {"id": "c15", "label": "C15", "url": "https://junhojay0102.github.io/c15-printer/"},
     {"id": "omr", "label": "OMR", "url": "https://junhojay0102.github.io/omr/"},
     {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/", "featured": true, "default": true},
-    {"id": "hyp", "label": "HYP", "url": "https://student.hypenglish.com"},
-    {"id": "darakwon", "label": "다락원", "url": "https://m.darakwon.co.kr/mp3_list.asp?pc_id_2=7&pc_id_3=27&p_id=11750"},
+    {"id": "english", "label": "영어", "url": "https://junhojay0102.github.io/omr/english.html"},
     {"id": "lab", "label": "국어·과학", "url": "https://junhojay0102.github.io/study-lab/"}
   ]
 }
 ```
 
-- `tabs` 배열 순서 = 앱 하단 탭 순서. `id`는 `c15`·`answer`·`omr`·`hyp`·`darakwon`·`lab` 고정(앱이 화면을 매핑하는 키).
+- `tabs` 배열 순서 = 앱 하단 탭 순서. 5탭이라 3번째 `해설`(index 2)이 정확히 가운데 큰 동그라미가 된다.
+- `id` — `c15`·`answer`·`omr`·`lab`은 앱이 따로 다루는 고정 id(C15 BLE, 해설 강조, OMR 당겨서 새로고침 제외, 국어·과학). `english`는 `junhojay0102.github.io` 도메인(HTTPS)이라 id·라벨·URL만 주면 앱이 그대로 받아들인다(하단 바는 글자 라벨 방식이라 id별 아이콘 매핑 없음). 예전 `hyp`·`darakwon` 탭은 `english` 허브 하나로 합쳐졌다.
 - `featured: true` — 그 탭을 앱에서 강조(대표 탭)로 표시.
 - `default: true` — 앱을 켰을 때 처음 열리는 기본 탭(한 탭에만 지정).
 - 설정을 바꾸면 `version`을 올려 둔다(앱이 변경을 알아보기 쉽게).
