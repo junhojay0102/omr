@@ -1,10 +1,11 @@
 {
-  "version": 2,
+  "version": 3,
   "tabs": [
     {"id": "c15", "label": "C15", "url": "https://junhojay0102.github.io/c15-printer/"},
     {"id": "omr", "label": "OMR", "url": "https://junhojay0102.github.io/omr/"},
     {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/", "featured": true, "default": true},
     {"id": "hyp", "label": "HYP", "url": "https://student.hypenglish.com"},
-    {"id": "darakwon", "label": "다락원", "url": "https://m.darakwon.co.kr/mp3_list.asp?pc_id_2=7&pc_id_3=27&p_id=11750"}
+    {"id": "darakwon", "label": "다락원", "url": "https://m.darakwon.co.kr/mp3_list.asp?pc_id_2=7&pc_id_3=27&p_id=11750"},
+    {"id": "lab", "label": "국어·과학", "url": "https://junhojay0102.github.io/study-lab/"}
   ]
 }
