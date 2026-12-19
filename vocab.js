@@ -663,6 +663,117 @@
   const MODE_NAMES = { flash: "플래시카드", quiz: "4지선다", cloze: "예문 빈칸", spell: "받아쓰기", blinker: "깜빡이", exam: "실전 모의시험" };
   const TYPE_NAMES = { en2ko: "4지선다 영→한", ko2en: "4지선다 한→영", cloze: "예문 빈칸", spell: "받아쓰기" };
 
+  /* =====================================================================
+   * 4.5 공부 시간 트래킹 + 🎬 자컨 상영관(공부 보상 시청권) — study-lab 과 같은 study_lab_time_v1 공유
+   *   · 단어 세션(플래시카드·퀴즈·빈칸·받아쓰기·깜빡이·모의시험)이 보이고 최근 5분 안에 입력이 있을 때만 5초 틱으로 센다.
+   *   · 서버 상영관 → 공부 화면 복귀 링크(?bucket_reset=N&spent_seq=N)로 저금통 0분 리셋을 적용한다.
+   * ===================================================================== */
+  const REWARD_URL = "http://151.145.74.100:5000/study/reward/";
+  const TIME_KEY = "study_lab_time_v1";
+  const TimeReward = (function () {
+    const CARDS_PER_TICKET = 5, CARDS_TOTAL = 10;
+    const TICK_MS = 5000, MAX_TICK_MS = 15000, IDLE_CAP_MS = 5 * 60 * 1000, MARK_THROTTLE_MS = 800;
+    let carryMs = 0, lastMarkAt = 0;
+    let lastTick = Date.now();
+    let st = load();
+    function defaults() { return { v: 1, total_seconds: 0, bucket_seconds: 0, reset_seq: 0, spent_seq: 0, last_active: 0, updated_at: 0 }; }
+    function load() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(TIME_KEY) || "null"); } catch (e) { raw = null; }
+      const d = defaults();
+      if (raw && typeof raw === "object") {
+        d.total_seconds = Math.max(0, Math.floor(Number(raw.total_seconds) || 0));
+        d.bucket_seconds = Math.min(d.total_seconds, Math.max(0, Math.floor(Number(raw.bucket_seconds) || 0)));
+        d.reset_seq = Math.max(0, Math.floor(Number(raw.reset_seq) || 0));
+        d.spent_seq = Math.max(0, Math.floor(Number(raw.spent_seq) || 0));
+        d.last_active = Math.max(0, Math.floor(Number(raw.last_active) || 0));
+        d.updated_at = Math.max(0, Math.floor(Number(raw.updated_at) || 0));
+      }
+      return d;
+    }
+    function save() { st.updated_at = Date.now(); try { localStorage.setItem(TIME_KEY, JSON.stringify(st)); } catch (e) { /* 저장소 차단 */ } }
+    function studying() { const v = App.ui && App.ui.view; return v === "session" || v === "exam" || v === "blinker"; }
+    function commit(allowHidden) {
+      const now = Date.now();
+      const delta = Math.min(Math.max(0, now - lastTick), MAX_TICK_MS);
+      lastTick = now;
+      if (delta <= 0) return;
+      if (document.visibilityState && document.visibilityState !== "visible" && !allowHidden) return;
+      if (!studying()) return;
+      if (now - st.last_active > IDLE_CAP_MS) return;
+      carryMs += delta;
+      const sec = Math.floor(carryMs / 1000);
+      if (sec > 0) {
+        carryMs -= sec * 1000;
+        st.total_seconds += sec;
+        st.bucket_seconds = Math.min(st.total_seconds, st.bucket_seconds + sec);
+        save();
+      }
+    }
+    function markActive() { const now = Date.now(); if (now - lastMarkAt < MARK_THROTTLE_MS) return; lastMarkAt = now; st.last_active = now; }
+    function applyUrlParams() {
+      let p = null;
+      try { p = new URLSearchParams(location.search); } catch (e) { p = null; }
+      if (!p) return;
+      let changed = false;
+      if (p.has("bucket_reset")) {
+        const n = Math.max(0, parseInt(p.get("bucket_reset"), 10) || 0);
+        if (n > st.reset_seq) { st.reset_seq = n; st.bucket_seconds = 0; changed = true; }
+        if (p.has("spent_seq")) {
+          const s1 = Math.max(0, parseInt(p.get("spent_seq"), 10) || 0);
+          if (s1 > st.spent_seq) { st.spent_seq = s1; changed = true; }
+        } else if (n > st.spent_seq) { st.spent_seq = n; changed = true; }
+        p.delete("bucket_reset"); p.delete("spent_seq");
+      } else if (p.has("spent_seq")) {
+        const s2 = Math.max(0, parseInt(p.get("spent_seq"), 10) || 0);
+        if (s2 > st.spent_seq) { st.spent_seq = s2; changed = true; }
+        p.delete("spent_seq");
+      } else {
+        return;
+      }
+      if (changed) save();
+      let qs = "";
+      try { qs = p.toString(); } catch (e) { qs = ""; }
+      try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (location.hash || "")); } catch (e) { /* */ }
+    }
+    function ticketInfo(completed) {
+      const c = Math.max(0, Math.floor(Number(completed) || 0));
+      const earned = Math.floor(c / CARDS_PER_TICKET);
+      const spent = Math.max(0, st.spent_seq || 0);
+      return { completed: c, total: CARDS_TOTAL, earned: earned, spent: spent, balance: Math.max(0, earned - spent) };
+    }
+    function rewardLinkURL(completed) {
+      const p = new URLSearchParams();
+      p.set("cards", String(Math.max(0, Math.floor(Number(completed) || 0))));
+      p.set("study", String(Math.floor(st.total_seconds)));
+      p.set("bucket", String(Math.floor(st.bucket_seconds)));
+      p.set("seq", String(st.reset_seq));
+      return REWARD_URL + "?" + p.toString();
+    }
+    function fmtStudy(sec) {
+      const m = Math.max(0, Math.floor(Number(sec || 0) / 60));
+      const h = Math.floor(m / 60), mm = m % 60;
+      return h > 0 ? (h + "시간 " + mm + "분") : (mm + "분");
+    }
+    function init() {
+      applyUrlParams();
+      const evs = ["pointerdown", "keydown", "touchstart", "wheel", "scroll", "input", "change"];
+      for (let i = 0; i < evs.length; i++) {
+        try { document.addEventListener(evs[i], markActive, { passive: true, capture: true }); } catch (e) { document.addEventListener(evs[i], markActive, true); }
+      }
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") commit(true); else lastTick = Date.now(); });
+      window.addEventListener("pagehide", function () { commit(true); });
+      setInterval(function () { commit(false); }, TICK_MS);
+    }
+    init();
+    return {
+      KEY: TIME_KEY, REWARD_URL: REWARD_URL,
+      getState: function () { return JSON.parse(JSON.stringify(st)); },
+      ticketInfo: ticketInfo, ticketBalance: function (completed) { return ticketInfo(completed).balance; },
+      rewardLinkURL: rewardLinkURL, applyUrlParams: applyUrlParams, fmtStudy: fmtStudy
+    };
+  })();
+
   const App = {
     data: null, loadError: null,
     sets: [], cardMap: {}, allCards: [],
@@ -793,12 +904,14 @@
     const streak = App.state.poca.streak || 0;
     const pct = Math.round(streak / Poca.PIECE_EVERY * 100);
     const sum = Poca.summary();
+    const tin = TimeReward.ticketInfo(sum.completed);
     el.className = "poca-strip";
     el.innerHTML =
       '<span class="ps-label">🃏 포카 조각까지</span>' +
       '<span class="ps-count">' + streak + '/' + Poca.PIECE_EVERY + '</span>' +
       '<span class="ps-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
-      '<a class="ps-binder" href="' + STUDY_LAB_URL + '" target="_blank" rel="noopener">바인더 ' + sum.completed + '장' + (sum.special ? ' ★' + sum.special : '') + ' →</a>';
+      '<a class="ps-binder" href="' + STUDY_LAB_URL + '" target="_blank" rel="noopener">바인더 ' + sum.completed + '장' + (sum.special ? ' ★' + sum.special : '') + ' →</a>' +
+      '<a class="ps-reward" href="' + TimeReward.rewardLinkURL(sum.completed) + '" aria-label="시크릿 자컨 상영관 열기 — 영상 시청권 ' + tin.balance + '장">🎬 영상 시청권 ' + tin.balance + '장 · 상영관 →</a>';
   }
   function awardModalHTML(a) {
     const card = Poca.cardById(a.card) || Poca.cardOf(a.member, a.season || "s1") || Poca.memberById(a.member);

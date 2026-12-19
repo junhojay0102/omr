@@ -498,3 +498,13 @@ input[type='date'] {
 .hr { border: 0; border-top: 1px dashed var(--line); margin: 10px 0; }
 .footnote { text-align: center; font-size: 10.5px; color: var(--muted); font-weight: 700; line-height: 1.6; padding: 6px 4px 0; }
 .stats-line { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+
+/* ── 🎬 자컨 상영관(공부 보상 시청권) 칩 ── */
+.poca-strip { flex-wrap: wrap; }
+.ps-reward {
+  flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: 4px;
+  margin-top: 1px; padding: 5px 8px; border-radius: 9px;
+  background: linear-gradient(120deg, #ff5fa2, #ff8b6b); color: #150c18;
+  font-size: 11.5px; font-weight: 900; text-decoration: none; letter-spacing: -0.01em;
+}
+.ps-reward:active { filter: brightness(0.95); }
