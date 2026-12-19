@@ -2,8 +2,9 @@
  *  - 데이터: data/hamboka.json (클래스카드 '함보카 01' DAY 01~30 · 1,202카드)
  *  - FSRS-4.5 기반 간격 반복 스케줄러(목표 기억률 R=0.95, 시험일 역산·클램핑)
  *  - 6모드: 플래시카드 · 4지선다 · 예문 빈칸 · 받아쓰기/스펠링 · 깜빡이(+TTS) · 실전 모의시험
- *  - 투바투 포카 조각: study-lab 과 같은 오리진의 localStorage "study_lab_poca_v1" 공유
- *    정답 누적 20개마다 조각 1개(ENG_STREAK_n), 확률 범규40·태현25·수빈20·연준10·휴닝카이5, 4조각=1장
+ *  - 투바투 포카 조각: study-lab 과 같은 오리진의 localStorage "study_lab_poca_v1" 공유 (v2 스키마)
+ *    정답 누적 20개마다 조각 1개(ENG_STREAK_n), 확률 범규40·태현25·수빈20·연준10·휴닝카이5 → 시즌 1/2 선택
+ *    총 10장(시즌 1 Perfect Storm + 시즌 2 7TH YEAR), 4조각=1장, 완성 카드 중복 4개 = ✨ 스페셜 업그레이드 / 🔁 교환
  *  - 외부 도메인/CDN 없음 · 의존성 없음 · 저장은 전부 브라우저 localStorage
  */
 (function (root) {
@@ -373,43 +374,104 @@
   })();
 
   /* =====================================================================
-   * 3. Poca — study-lab "study_lab_poca_v1" 공유 저장소 (정확히 같은 스키마)
+   * 3. Poca — study-lab "study_lab_poca_v1" 공유 저장소 (study-lab poca.js v2와 정확히 같은 스키마)
    *    정답 누적 20개마다 조각 1개, awardedQuestions 키는 ENG_STREAK_n
+   *    v2 = { v:2, pieces:{cardId:0..4}, dup:{cardId:n}, special:{cardId:true},
+   *           awardedQuestions:{...}, completedCount, history }
+   *    총 10장: 시즌 1 Perfect Storm(beomgyu…) + 시즌 2 7TH YEAR(s2_beomgyu…)
+   *    추첨: 멤버 확률(범규40·태현25·수빈20·연준10·휴닝카이5) → 해당 멤버 시즌 1/2 선택
+   *          (한쪽 시즌만 미완성이면 그 시즌 70% · 완성 쪽 30%, 같으면 50/50)
+   *    완성 카드에 조각이 더 나오면 dup+1 · dup 4개 → ✨ 스페셜 업그레이드 / 🔁 원하는 카드 1조각 교환
    * ===================================================================== */
   const Poca = (function () {
     const STORE_KEY = "study_lab_poca_v1";
     const PER_CARD = 4;
     const PIECE_EVERY = 20; // ★ 정답 20개 누적마다 포카 조각 1개
+    const DUP_UPGRADE_COST = 4;
+    const DUP_EXCHANGE_COST = 4;
     const HISTORY_MAX = 120;
+    const SCHEMA_VERSION = 2;
     const MEMBERS = [
-      { id: "beomgyu", name: "범규", grade: "N", cls: "n", prob: 40, img: "assets/poca/beomgyu.webp" },
-      { id: "taehyun", name: "태현", grade: "N+", cls: "np", prob: 25, img: "assets/poca/taehyun.webp" },
-      { id: "soobin", name: "수빈", grade: "R", cls: "r", prob: 20, img: "assets/poca/soobin.webp" },
-      { id: "yeonjun", name: "연준", grade: "SR", cls: "sr", prob: 10, img: "assets/poca/yeonjun.webp" },
-      { id: "hueningkai", name: "휴닝카이", grade: "SSR", cls: "ssr", prob: 5, img: "assets/poca/hueningkai.webp" }
+      { id: "beomgyu", name: "범규", grade: "N", cls: "n", prob: 40 },
+      { id: "taehyun", name: "태현", grade: "N+", cls: "np", prob: 25 },
+      { id: "soobin", name: "수빈", grade: "R", cls: "r", prob: 20 },
+      { id: "yeonjun", name: "연준", grade: "SR", cls: "sr", prob: 10 },
+      { id: "hueningkai", name: "휴닝카이", grade: "SSR", cls: "ssr", prob: 5 }
     ];
+    const SEASONS = [
+      { id: "s1", tag: "S1", label: "시즌 1", title: "Perfect Storm", sub: "휴닝카이 핑머", imgPrefix: "", idPrefix: "" },
+      { id: "s2", tag: "S2", label: "시즌 2", title: "7TH YEAR", sub: "가시덤불에 잠시 바람이 멈췄을 때", imgPrefix: "s2-", idPrefix: "s2_" }
+    ];
+    const CARDS = [];
+    SEASONS.forEach(function (sea) {
+      MEMBERS.forEach(function (m) {
+        CARDS.push({
+          id: sea.idPrefix + m.id, member: m.id, name: m.name, grade: m.grade, cls: m.cls, prob: m.prob,
+          season: sea.id, seasonTag: sea.tag, seasonLabel: sea.label, seasonTitle: sea.title, seasonSub: sea.sub,
+          img: "assets/poca/" + sea.imgPrefix + m.id + ".webp"
+        });
+      });
+    });
 
     function storage() {
       try { return root.localStorage || null; } catch (e) { return null; }
     }
+    function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
     function memberById(id) {
       for (let i = 0; i < MEMBERS.length; i++) if (MEMBERS[i].id === id) return MEMBERS[i];
       return null;
     }
-    function emptyState() {
-      const pieces = {};
-      MEMBERS.forEach(function (m) { pieces[m.id] = 0; });
-      return { v: 1, pieces: pieces, awardedQuestions: {}, completedCount: 0, history: [] };
+    function cardById(id) {
+      const k = String(id == null ? "" : id);
+      for (let i = 0; i < CARDS.length; i++) if (CARDS[i].id === k) return CARDS[i];
+      return null;
     }
-    function totalOf(st, m) { return Math.max(0, Math.floor(Number(st.pieces[m.id]) || 0)); }
-    function totalPieces(st) { return MEMBERS.reduce(function (s, m) { return s + totalOf(st, m); }, 0); }
-    function totalCompleted(st) { return MEMBERS.reduce(function (s, m) { return s + Math.floor(totalOf(st, m) / PER_CARD); }, 0); }
+    function cardOf(memberId, season) {
+      return cardById((season === "s2" ? "s2_" : "") + memberId);
+    }
+    function clampRand(r) {
+      let x = (typeof r === "number" && isFinite(r)) ? r : Math.random();
+      if (x < 0) x = 0;
+      if (x >= 1) x = 0.9999999999;
+      return x;
+    }
+    function emptyState() {
+      const pieces = {}, dup = {};
+      CARDS.forEach(function (c) { pieces[c.id] = 0; dup[c.id] = 0; });
+      return { v: SCHEMA_VERSION, pieces: pieces, dup: dup, special: {}, awardedQuestions: {}, completedCount: 0, history: [] };
+    }
+    function pieceCount(st, card) {
+      if (!card) return 0;
+      return Math.max(0, Math.min(PER_CARD, Math.floor(Number(st.pieces[card.id]) || 0)));
+    }
+    function dupCountOf(st, card) {
+      if (!card) return 0;
+      return Math.max(0, Math.floor(Number(st.dup && st.dup[card.id]) || 0));
+    }
+    function isComplete(st, card) { return pieceCount(st, card) >= PER_CARD; }
+    function isSpecial(st, card) { return !!(card && st.special && st.special[card.id]); }
+    function totalPieces(st) { let n = 0; CARDS.forEach(function (c) { n += pieceCount(st, c) + dupCountOf(st, c); }); return n; }
+    function totalDup(st) { let n = 0; CARDS.forEach(function (c) { n += dupCountOf(st, c); }); return n; }
+    function totalCompleted(st) { let n = 0; CARDS.forEach(function (c) { if (isComplete(st, c)) n++; }); return n; }
+    function totalSpecial(st) { let n = 0; CARDS.forEach(function (c) { if (isComplete(st, c) && isSpecial(st, c)) n++; }); return n; }
 
     function normalize(raw) {
       const st = emptyState();
       if (!raw || typeof raw !== "object") return st;
-      if (raw.pieces && typeof raw.pieces === "object") {
-        MEMBERS.forEach(function (m) { st.pieces[m.id] = Math.max(0, Math.floor(Number(raw.pieces[m.id]) || 0)); });
+      const srcPieces = (raw.pieces && typeof raw.pieces === "object") ? raw.pieces : {};
+      const srcDup = (raw.dup && typeof raw.dup === "object") ? raw.dup : {};
+      CARDS.forEach(function (c) {
+        let n = Math.max(0, Math.floor(Number(srcPieces[c.id]) || 0));
+        let d = Math.max(0, Math.floor(Number(srcDup[c.id]) || 0));
+        /* v1 마이그레이션: 4조각 초과분은 dup(여분 중복)으로 보존 */
+        if (n > PER_CARD) { d += n - PER_CARD; n = PER_CARD; }
+        st.pieces[c.id] = n;
+        st.dup[c.id] = d;
+      });
+      if (Array.isArray(raw.special)) {
+        raw.special.forEach(function (k) { const c = cardById(k); if (c && isComplete(st, c)) st.special[c.id] = true; });
+      } else if (raw.special && typeof raw.special === "object") {
+        Object.keys(raw.special).forEach(function (k) { const c = cardById(k); if (raw.special[k] && c && isComplete(st, c)) st.special[c.id] = true; });
       }
       if (Array.isArray(raw.awardedQuestions)) {
         raw.awardedQuestions.forEach(function (k) { const c = String(k || "").trim().toUpperCase(); if (c) st.awardedQuestions[c] = {}; });
@@ -429,21 +491,31 @@
       return normalize(raw);
     }
     function save(st) {
+      st.v = SCHEMA_VERSION;
       st.completedCount = totalCompleted(st);
       try { const s = storage(); if (s) s.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) { /* 저장소 차단 → 메모리 유지 */ }
     }
     /* 확률 뽑기: [0,40) 범규 · [40,65) 태현 · [65,85) 수빈 · [85,95) 연준 · [95,100) 휴닝카이 */
     function drawMember(rand) {
-      let r = (typeof rand === "number" && isFinite(rand)) ? rand : Math.random();
-      if (r < 0) r = 0;
-      if (r >= 1) r = 0.9999999999;
-      const roll = Math.floor(r * 100);
+      const roll = Math.floor(clampRand(rand) * 100);
       let acc = 0;
       for (let i = 0; i < MEMBERS.length; i++) {
         acc += MEMBERS[i].prob;
         if (roll < acc) return MEMBERS[i];
       }
       return MEMBERS[MEMBERS.length - 1];
+    }
+    /* 시즌 선택 — 한쪽 시즌만 미완성이면 그 시즌 70% · 완성 쪽 30%, 둘 다 같으면 50/50 */
+    function seasonBias(st, memberId) {
+      const d1 = isComplete(st, cardOf(memberId, "s1")), d2 = isComplete(st, cardOf(memberId, "s2"));
+      let pS2 = 0.5;
+      if (!d1 && d2) pS2 = 0.3;
+      else if (d1 && !d2) pS2 = 0.7;
+      return pS2;
+    }
+    function pickSeason(st, memberId, rand) {
+      const pS1 = Math.round((1 - seasonBias(st, memberId)) * 100);   // 시즌 1 확률(%): 50 또는 70/30
+      return Math.floor(clampRand(rand) * 100) < pS1 ? "s1" : "s2";
     }
     function engAwardedCount(st) {
       let n = 0;
@@ -453,26 +525,42 @@
     /* 조각 1개 지급(고유 키 ENG_STREAK_{n}) — study-lab 의 다른 키(SC101·KR101…)는 그대로 보존 */
     function awardPiece(st, opts) {
       const o = opts || {};
-      const now = o.now || Date.now();
+      const now = (typeof o.now === "number" && isFinite(o.now)) ? o.now : Date.now();
       let n = engAwardedCount(st) + 1;
       let key = "ENG_STREAK_" + n;
-      while (Object.prototype.hasOwnProperty.call(st.awardedQuestions, key)) { n++; key = "ENG_STREAK_" + n; }
+      while (hasOwn(st.awardedQuestions, key)) { n++; key = "ENG_STREAK_" + n; }
       const m = drawMember(o.rand);
-      const before = Math.max(0, Math.floor(Number(st.pieces[m.id]) || 0));
-      const after = before + 1;
-      const progress = after % PER_CARD;
-      const cardCount = Math.floor(after / PER_CARD);
-      const completed = progress === 0;
-      st.pieces[m.id] = after;
-      st.awardedQuestions[key] = { member: m.id, at: now };
-      const rec = { code: key, member: m.id, grade: m.grade, total: after, progress: progress, completed: completed, cardCount: cardCount, at: now };
+      const season = pickSeason(st, m.id, o.seasonRand);
+      const card = cardOf(m.id, season);
+      const before = pieceCount(st, card);
+      const wasDone = before >= PER_CARD;
+      let completed = false, duplicate = false;
+      if (wasDone) {
+        st.dup[card.id] = dupCountOf(st, card) + 1;
+        duplicate = true;
+      } else {
+        st.pieces[card.id] = before + 1;
+        completed = st.pieces[card.id] >= PER_CARD;
+      }
+      st.awardedQuestions[key] = { member: m.id, card: card.id, season: season, at: now };
+      const piecesAfter = pieceCount(st, card);
+      const dupAfter = dupCountOf(st, card);
+      const rec = {
+        code: key, member: m.id, card: card.id, season: season, grade: m.grade,
+        total: piecesAfter, progress: piecesAfter, completed: completed,
+        duplicate: duplicate, dup: dupAfter, special: isSpecial(st, card), at: now
+      };
       st.history.unshift(rec);
       if (st.history.length > HISTORY_MAX) st.history.length = HISTORY_MAX;
       st.completedCount = totalCompleted(st);
       save(st);
       return {
         code: key, member: m.id, name: m.name, grade: m.grade, cls: m.cls, prob: m.prob,
-        total: after, progress: progress, completed: completed, cardCount: cardCount, completedCount: st.completedCount
+        card: card.id, season: card.season, seasonTag: card.seasonTag, seasonLabel: card.seasonLabel,
+        seasonTitle: card.seasonTitle, seasonSub: card.seasonSub, img: card.img,
+        total: piecesAfter, progress: piecesAfter, completed: completed,
+        duplicate: duplicate, dupCount: dupAfter, special: isSpecial(st, card),
+        completedCount: st.completedCount, totalSpecial: totalSpecial(st)
       };
     }
     /* 정답 1개 누적: streak(0..19) → { streak: 새 값, piece: 지급 결과|null } */
@@ -487,16 +575,78 @@
       }
       return { streak: s, piece: null };
     }
+    /* ✨ 스페셜 홀로그램 업그레이드: 완성 카드 dup 4개 → special:true (study-lab 바인더와 같은 규칙) */
+    function upgradeSpecial(cardId, opts) {
+      const o = opts || {};
+      const st = load();
+      const card = cardById(cardId);
+      if (!card) return { ok: false, reason: "not_found" };
+      if (!isComplete(st, card)) return { ok: false, reason: "not_complete" };
+      if (isSpecial(st, card)) return { ok: false, reason: "already_special" };
+      const d = dupCountOf(st, card);
+      if (d < DUP_UPGRADE_COST) return { ok: false, reason: "not_enough_dup", need: DUP_UPGRADE_COST - d, dup: d };
+      st.dup[card.id] = d - DUP_UPGRADE_COST;
+      st.special[card.id] = true;
+      st.history.unshift({ type: "special", code: "스페셜", member: card.member, card: card.id, season: card.season, grade: card.grade, special: true, dup: st.dup[card.id], at: (typeof o.now === "number" ? o.now : Date.now()) });
+      if (st.history.length > HISTORY_MAX) st.history.length = HISTORY_MAX;
+      save(st);
+      return { ok: true, card: card.id, name: card.name, season: card.season, dupLeft: st.dup[card.id], specialCount: totalSpecial(st) };
+    }
+    /* 🔁 중복 조각 교환: 전체 dup 4개 → 원하는 카드 1조각 (미완성 pieces+1 · 완성 dup+1) */
+    function canExchange(st) { return totalDup(st) >= DUP_EXCHANGE_COST; }
+    function exchangeDup(targetId, opts) {
+      const o = opts || {};
+      const st = load();
+      const target = cardById(targetId);
+      if (!target) return { ok: false, reason: "not_found" };
+      const have = totalDup(st);
+      if (have < DUP_EXCHANGE_COST) return { ok: false, reason: "not_enough_dup", need: DUP_EXCHANGE_COST - have, dup: have };
+      let need = DUP_EXCHANGE_COST;
+      const deducted = [];
+      const order = CARDS.slice().sort(function (a, b) { return dupCountOf(st, b) - dupCountOf(st, a); });
+      for (let i = 0; i < order.length && need > 0; i++) {
+        const c = order[i];
+        const d = dupCountOf(st, c);
+        if (d <= 0) continue;
+        const take = Math.min(d, need);
+        st.dup[c.id] = d - take;
+        need -= take;
+        deducted.push({ card: c.id, n: take });
+      }
+      let completed = false, duplicate = false;
+      if (!isComplete(st, target)) {
+        st.pieces[target.id] = pieceCount(st, target) + 1;
+        completed = st.pieces[target.id] >= PER_CARD;
+      } else {
+        st.dup[target.id] = dupCountOf(st, target) + 1;
+        duplicate = true;
+      }
+      const now = (typeof o.now === "number" && isFinite(o.now)) ? o.now : Date.now();
+      st.history.unshift({ type: "exchange", code: "교환", member: target.member, card: target.id, season: target.season, grade: target.grade, total: pieceCount(st, target), progress: pieceCount(st, target), completed: completed, duplicate: duplicate, dup: dupCountOf(st, target), at: now });
+      if (st.history.length > HISTORY_MAX) st.history.length = HISTORY_MAX;
+      st.completedCount = totalCompleted(st);
+      save(st);
+      return { ok: true, target: target.id, name: target.name, season: target.season, seasonTag: target.seasonTag, pieces: pieceCount(st, target), completed: completed, duplicate: duplicate, dupCount: dupCountOf(st, target), deducted: deducted, totalDupLeft: totalDup(st), completedCount: st.completedCount };
+    }
+    function isSpecialCard(cardId) {
+      const st = load();
+      const c = cardById(cardId);
+      return !!(c && isComplete(st, c) && isSpecial(st, c));
+    }
     function summary() {
       const st = load();
-      return { pieces: totalPieces(st), completed: totalCompleted(st), engAwarded: engAwardedCount(st), awardedTotal: Object.keys(st.awardedQuestions || {}).length };
+      return { pieces: totalPieces(st), completed: totalCompleted(st), special: totalSpecial(st), dup: totalDup(st), engAwarded: engAwardedCount(st), awardedTotal: Object.keys(st.awardedQuestions || {}).length };
     }
 
     return {
-      STORE_KEY: STORE_KEY, PER_CARD: PER_CARD, PIECE_EVERY: PIECE_EVERY, MEMBERS: MEMBERS,
-      memberById: memberById, normalize: normalize, load: load, save: save, drawMember: drawMember,
-      awardPiece: awardPiece, recordCorrect: recordCorrect, summary: summary, engAwardedCount: engAwardedCount,
-      emptyState: emptyState, totalPieces: totalPieces, totalCompleted: totalCompleted
+      STORE_KEY: STORE_KEY, PER_CARD: PER_CARD, PIECE_EVERY: PIECE_EVERY,
+      DUP_UPGRADE_COST: DUP_UPGRADE_COST, DUP_EXCHANGE_COST: DUP_EXCHANGE_COST, SCHEMA_VERSION: SCHEMA_VERSION,
+      MEMBERS: MEMBERS, SEASONS: SEASONS, CARDS: CARDS,
+      memberById: memberById, cardById: cardById, cardOf: cardOf,
+      normalize: normalize, load: load, save: save, drawMember: drawMember, seasonBias: seasonBias, pickSeason: pickSeason,
+      awardPiece: awardPiece, recordCorrect: recordCorrect, upgradeSpecial: upgradeSpecial, exchangeDup: exchangeDup,
+      canExchange: canExchange, isSpecialCard: isSpecialCard, summary: summary, engAwardedCount: engAwardedCount,
+      emptyState: emptyState, totalPieces: totalPieces, totalCompleted: totalCompleted, totalSpecial: totalSpecial, totalDup: totalDup
     };
   })();
 
@@ -648,13 +798,18 @@
       '<span class="ps-label">🃏 포카 조각까지</span>' +
       '<span class="ps-count">' + streak + '/' + Poca.PIECE_EVERY + '</span>' +
       '<span class="ps-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' +
-      '<a class="ps-binder" href="' + STUDY_LAB_URL + '" target="_blank" rel="noopener">바인더 ' + sum.completed + '장 →</a>';
+      '<a class="ps-binder" href="' + STUDY_LAB_URL + '" target="_blank" rel="noopener">바인더 ' + sum.completed + '장' + (sum.special ? ' ★' + sum.special : '') + ' →</a>';
   }
   function awardModalHTML(a) {
-    const m = Poca.memberById(a.member);
-    if (!m) return "";
-    const lit = a.completed ? 4 : a.progress;
-    const fresh = a.completed ? 3 : a.progress - 1;
+    const card = Poca.cardById(a.card) || Poca.cardOf(a.member, a.season || "s1") || Poca.memberById(a.member);
+    if (!card) return "";
+    const justDone = !!a.completed;
+    const dupGained = !!a.duplicate;
+    const sp = !!a.special && (justDone || dupGained || Poca.isSpecialCard(card.id));
+    const lit = justDone || dupGained ? 4 : a.progress;
+    const fresh = justDone ? 3 : dupGained ? -1 : a.progress - 1;
+    const seasonTag = card.seasonTag || (card.season === "s2" ? "S2" : "S1");
+    const seasonName = (card.seasonLabel || (card.season === "s2" ? "시즌 2" : "시즌 1")) + " · " + (card.seasonTitle || (card.season === "s2" ? "7TH YEAR" : "Perfect Storm"));
     let cells = "";
     for (let i = 0; i < 4; i++) {
       const open = i < lit;
@@ -662,16 +817,27 @@
     }
     let dots = "";
     for (let i = 0; i < 4; i++) dots += '<i class="' + (i < lit ? "on" : "") + '"></i>';
+    const kicker = justDone ? "🎊 포카 완성!" : dupGained ? "✨ 여분 중복 조각!" : "🎉 새 포카 조각!";
+    const progText = justDone ? "완성! 4/4" : dupGained ? ("여분 중복 +1 · 총 " + a.dupCount + "개") : (a.progress + "/4 조각");
+    const subText = justDone
+      ? "완성 카드로 도감 등록! 여분 중복 조각 +1! 4개 모으면 스페셜 업그레이드 or 교환"
+      : dupGained
+        ? (a.dupCount >= 4 ? "여분 중복 " + a.dupCount + "개 — 4개 모았어! ✨ 스페셜 업그레이드 or 🔁 교환 가능!" : "여분 중복 조각 +1! 4개 모으면 ✨ 스페셜 업그레이드 or 🔁 교환")
+        : "다음 조각까지 " + (4 - a.progress) + "개 · 완성 카드에서 여분 중복 조각 +1! 4개 모으면 스페셜 업그레이드 or 교환";
+    const banner = justDone
+      ? '✦ 4조각을 모아 <b>' + esc(card.name) + '</b> ' + esc(seasonTag) + ' 포카 1장 완성! ✦'
+      : dupGained ? '여분 중복 조각 +1! 4개 모으면 ✨ 스페셜 업그레이드 or 🔁 교환' : "";
     return '<div class="modal-ov" data-act="awardBg">' +
-      '<div class="modal award-modal g-' + m.cls + '" role="dialog" aria-modal="true" aria-label="포카 조각 획득" style="--poca-img:url(\'' + m.img + '\')">' +
-      '<div class="aw-kicker">' + (a.completed ? "🎊 포카 완성!" : "🎉 새 포카 조각!") + '</div>' +
-      '<div class="aw-art" aria-hidden="true">' + cells + '</div>' +
-      '<div class="aw-name">' + esc(m.name) + '<span class="aw-grade">' + esc(m.grade) + '</span></div>' +
-      '<div class="aw-meta">출현 확률 ' + m.prob + '% · ' + esc(a.code) + ' 보상</div>' +
-      '<div class="aw-prog' + (a.completed ? " done" : "") + '">' + (a.completed ? "완성! ×" + a.cardCount : a.progress + "/4 조각") + '</div>' +
+      '<div class="modal award-modal g-' + card.cls + (dupGained ? " is-duplicate" : "") + (sp ? " is-special" : "") + '" role="dialog" aria-modal="true" aria-label="포카 조각 획득" style="--poca-img:url(\'' + card.img + '\')">' +
+      '<div class="aw-kicker">' + kicker + '</div>' +
+      '<div class="aw-season"><span class="aw-season-chip ' + card.season + '">' + esc(seasonTag) + '</span> ' + esc(seasonName) + '</div>' +
+      '<div class="aw-art' + (justDone || dupGained ? " complete" : "") + (sp ? " special" : "") + '" aria-hidden="true">' + cells + (justDone || dupGained ? '<span class="aw-holo"></span>' : "") + (sp ? '<span class="aw-special-badge">★ SPECIAL</span>' : "") + '</div>' +
+      '<div class="aw-name">' + esc(card.name) + '<span class="aw-grade">' + esc(card.grade) + '</span></div>' +
+      '<div class="aw-meta">출현 확률 ' + card.prob + '% · ' + esc(a.code) + ' 보상</div>' +
+      '<div class="aw-prog' + (justDone ? " done" : "") + '">' + progText + '</div>' +
       '<div class="aw-dots" aria-hidden="true">' + dots + '</div>' +
-      '<div class="aw-sub">' + (a.completed ? "4조각을 모아 포카 1장 완성! 도감에 반짝여요." : "4조각을 모으면 포카 1장 완성!") + '</div>' +
-      (a.completed ? '<div class="aw-banner">✦ 4조각을 모아 <b>' + esc(m.name) + '</b> 포카 1장 완성! ✦</div>' : "") +
+      '<div class="aw-sub">' + subText + '</div>' +
+      (banner ? '<div class="aw-banner">' + banner + '</div>' : "") +
       '<div class="aw-actions">' +
       '<a class="btn ghost small" href="' + STUDY_LAB_URL + '" target="_blank" rel="noopener">🃏 study-lab 바인더</a>' +
       '<button class="btn primary small" data-act="closeAward">계속 풀기</button>' +

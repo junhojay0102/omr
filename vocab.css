@@ -462,6 +462,20 @@ input[type='date'] {
 .aw-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
 .aw-dots i.on { background: var(--poca-c2); }
 
+/* 시즌 2(7TH YEAR) · 여분 중복 · 스페셜 홀로그램 (vocab.js Poca v2) */
+.aw-season { font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 2px 0 0; }
+.aw-season-chip { display: inline-flex; align-items: center; font-size: 9px; font-weight: 900; letter-spacing: 0.04em; line-height: 1.5; padding: 1px 5px; border-radius: 999px; color: #fff; }
+.aw-season-chip.s1 { background: linear-gradient(135deg, #38bdf8, #1d4ed8); }
+.aw-season-chip.s2 { background: linear-gradient(135deg, #f43f5e, #a855f7 55%, #f59e0b); }
+.aw-art.complete { box-shadow: 0 0 14px rgba(255, 190, 110, 0.4); }
+.aw-holo { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.5; background: linear-gradient(115deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.62) 44%, rgba(255, 255, 255, 0) 58%), linear-gradient(45deg, var(--poca-c1) 0%, transparent 32%, var(--poca-c2) 50%, transparent 68%, #fff 100%); background-size: 240% 240%, 320% 320%; animation: awShine 4s linear infinite; }
+@keyframes awShine { 0% { background-position: 130% 0%, 0% 50%; } 100% { background-position: -30% 115%, 100% 50%; } }
+.aw-art.special::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; pointer-events: none; background: conic-gradient(from 0deg, #ff5fa2, #ffd166, #7cffcb, #38bdf8, #c084fc, #ffd166, #ff5fa2); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: awHue 3.4s linear infinite; }
+@keyframes awHue { 0% { filter: hue-rotate(0deg) saturate(1.2); } 100% { filter: hue-rotate(360deg) saturate(1.2); } }
+.aw-special-badge { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font-size: 8px; font-weight: 900; letter-spacing: 0.06em; line-height: 1.5; white-space: nowrap; padding: 1px 6px; border-radius: 999px; color: #3d1228; background: linear-gradient(120deg, #fff3b0, #ffd166 30%, #ff9ec4 55%, #c4b5fd 75%, #fff3b0); border: 1px solid #fff; box-shadow: 0 0 8px rgba(255, 209, 102, 0.85); }
+.award-modal.is-duplicate .aw-kicker { color: var(--amber); }
+@media (prefers-reduced-motion: reduce) { .aw-holo, .aw-art.special::after { animation: none !important; } }
+
 /* 기타 */
 .toast {
   position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom)); transform: translateX(-50%);
