@@ -4,7 +4,7 @@
     {"id": "c15", "label": "C15", "url": "https://junhojay0102.github.io/c15-printer/"},
     {"id": "omr", "label": "OMR", "url": "https://junhojay0102.github.io/omr/"},
     {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/", "featured": true, "default": true},
-    {"id": "english", "label": "영어", "url": "https://junhojay0102.github.io/omr/english.html"},
+    {"id": "english", "label": "영어", "url": "https://junhojay0102.github.io/english/"},
     {"id": "lab", "label": "국어·과학", "url": "https://junhojay0102.github.io/study-lab/"}
   ]
 }
