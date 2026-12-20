@@ -7,6 +7,7 @@
 <meta name="description" content="1권 도형 집중 마스터 60제·2회독·3회독 복습 OMR 체크판 — GitHub data/marks.json 실시간 동기화">
 <meta name="theme-color" content="#f4f1ea">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📝%3C/text%3E%3C/svg%3E">
+<script>try{if(/StudySupport\//.test(navigator.userAgent))document.documentElement.classList.add('in-app');}catch(e){}</script>
 <style>
   :root {
     --bg: #f4f1ea;
@@ -30,7 +31,11 @@
     --danger: #c0392b;
     --danger-soft: rgba(192, 57, 43, 0.10);
     --backdrop: rgba(20, 24, 32, 0.45);
+    /* 하단 고정 액션 바를 화면 바닥에서 띄우는 높이(px). 학습지원 앱(WebView)에서는
+       하단 탭 바가 웹뷰 아래쪽을 20dp 덮으므로 그 위로 올려 둔다(html.in-app). */
+    --bar-lift: 10px;
   }
+  html.in-app { --bar-lift: 36px; }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #13151a;
@@ -55,6 +60,7 @@
       --danger-soft: rgba(255, 139, 126, 0.12);
       --backdrop: rgba(0, 0, 0, 0.6);
     }
+    .bottom-inner { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -69,7 +75,7 @@
   .wrap {
     max-width: 960px;
     margin: 0 auto;
-    padding: 16px 14px calc(96px + env(safe-area-inset-bottom));
+    padding: 16px 14px calc(96px + var(--bar-lift) + env(safe-area-inset-bottom));
   }
   .header {
     background: var(--paper);
@@ -346,17 +352,21 @@
     color: var(--muted);
     display: none;
   }
+  /* 하단 액션 바 — 화면 바닥까지 흰색이 꽉 차던 고정 바를 페이지 배경 위에 떠 있는 카드로 바꿨다.
+     학습지원 앱 하단 탭 바의 둥근 모서리·위로 솟은 해설 원 뒤로 흰색이 비치지 않게, 바 주변은
+     페이지 배경(--bg)을 그대로 두고 버튼 묶음(.bottom-inner)만 흰 카드로 띄운다. */
   .bottom-bar {
     position: fixed;
-    left: 0; right: 0; bottom: 0;
-    background: var(--paper);
-    border-top: 1px solid var(--line);
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    left: 0; right: 0;
+    bottom: calc(var(--bar-lift) + env(safe-area-inset-bottom));
+    background: transparent;
+    border-top: 0;
+    padding: 0 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
     z-index: 20;
+    pointer-events: none;
   }
   .bottom-inner {
     width: 100%;
@@ -365,6 +375,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 8px;
+    box-shadow: 0 8px 24px rgba(15, 20, 30, 0.16);
+    pointer-events: auto;
   }
   .reset-btn {
     border: 1px solid var(--line);
@@ -382,9 +398,17 @@
     border-color: var(--omr-accent);
     color: var(--omr-accent);
     background: var(--omr-soft);
+    white-space: normal;
+    word-break: keep-all;
+    line-height: 1.25;
+    text-align: center;
+    max-width: 44%;
   }
   .copy-btn {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     border: 0;
     background: var(--btn-bg);
     color: var(--btn-fg);
@@ -400,7 +424,7 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(84px + var(--bar-lift) + env(safe-area-inset-bottom));
     transform: translate(-50%, 12px);
     background: var(--ink);
     color: var(--bg);
