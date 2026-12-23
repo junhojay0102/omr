@@ -162,28 +162,33 @@
     word-break: keep-all;
   }
   .sub b { color: var(--omr-accent); }
-  .quick-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
+  /* 1권 도형 60제 행: 문항 | 1회독 | 2회독 | 3회독 | 개념 칩(종합 학습실 도형 개념 카드 딥링크) */
+  .chapter:not(.exam) .col-head,
+  .chapter:not(.exam) .row {
+    grid-template-columns: 58px repeat(3, 1fr) 72px;
   }
-  .quick-links a {
+  .chapter:not(.exam) .col-head span:last-child { text-align: right; }
+  .concept-chip {
+    justify-self: end;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
+    max-width: 100%;
     text-decoration: none;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 800;
+    line-height: 1.1;
     color: var(--omr-accent);
     background: var(--omr-soft);
     border: 1px solid var(--omr-accent);
     border-radius: 999px;
-    padding: 5px 10px;
-    line-height: 1.2;
+    padding: 4px 6px;
+    white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
-  .quick-links a:hover { filter: brightness(1.05); }
+  .concept-chip .cc-lbl { font-size: 9px; font-weight: 700; opacity: .85; }
+  .concept-chip b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; }
+  .concept-chip:active { transform: scale(0.96); }
   .stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -707,7 +712,6 @@
       </div>
     </div>
     <p class="sub" id="wbSub">틀렸거나 헷갈린 문제의 회독 칸을 톡 눌러 마킹해 둬. <b>문항 코드(G-01)</b>를 누르면 해설이 열리고, 아래 <b>📋 오답 번호 복사</b> 버튼으로 체크한 오답을 복사할 수 있어!</p>
-    <div class="quick-links" id="wbQuickLinks" aria-label="종합 학습실 연동"></div>
     <div class="stats">
       <div class="stat">
         <span class="stat-label" id="lbl1">1회독 · 범규</span>
@@ -1190,17 +1194,46 @@
   // 시험 세트를 WORKBOOKS에 합친다 (wb1 → sc101 → kr101 순).
   Object.keys(EXAM_WORKBOOKS).forEach(function(id) { WORKBOOKS[id] = EXAM_WORKBOOKS[id]; });
 
-  // 종합 학습실(study-lab) 연동 링크 — 기본 제공. 세트별로 바로 이어지는 페이지.
-  const STUDY_HOME = 'https://junhojay0102.github.io/study-lab/';
-  const STUDY_GEOM = 'https://junhojay0102.github.io/study-lab/geom/';
-  const STUDY_LINKS = {
-    wb1: [['🧪 종합 학습실', STUDY_HOME], ['📐 도형 개념·수정 도형 60', STUDY_GEOM]],
-    sc101: [['🧪 종합 학습실 · 과학 개념', STUDY_HOME + '?study=science'], ['📐 도형 개념·수정 도형 60', STUDY_GEOM]],
-    kr101: [['🧪 종합 학습실 · 국어 비문학', STUDY_HOME + '?study=korean'], ['📐 도형 개념·수정 도형 60', STUDY_GEOM]]
+  // 1권 도형 60제 문항 → 종합 학습실 도형 개념 카드(c101~c308) 매핑.
+  // study-lab/geom/geom-omr.js 의 G2C·CONCEPT_TAGS 와 같은 표다(QA 에서 60문항 전부 대조).
+  // 각 G-xx 행의 '개념 cxxx' 칩은 https://junhojay0102.github.io/study-lab/geom/?card=cxxx 로 바로 그 개념 카드를 연다.
+  const GEOM_CONCEPT_TAGS = {
+    c101: '내심', c102: '외심', c103: '무게중심', c104: '내각의 이등분선', c105: '외각의 이등분선',
+    c106: '직각삼각형의 수선', c107: '평행선과 닮음', c108: '사다리꼴의 평행선', c109: '등적변형',
+    c201: '피타고라스', c202: '특수각', c203: '정삼각형', c204: '중선의 길이', c205: '종이접기',
+    c206: '정사각형 내부의 점', c207: '45°와 회전', c208: '입체 최단거리',
+    c301: '원주각', c302: '내접사각형', c303: '접현각', c304: '방멱(내부)', c305: '방멱(외부)',
+    c306: '두 현의 교각', c307: '공통접선', c308: '사인법칙'
   };
+  const GEOM_G2C = {
+    'G-01': 'c101', 'G-02': 'c102', 'G-03': 'c103', 'G-04': 'c107', 'G-05': 'c104',
+    'G-06': 'c102', 'G-07': 'c106', 'G-08': 'c105', 'G-09': 'c104', 'G-10': 'c101',
+    'G-11': 'c103', 'G-12': 'c108', 'G-13': 'c107', 'G-14': 'c104', 'G-15': 'c109',
+    'G-16': 'c107', 'G-17': 'c101', 'G-18': 'c104', 'G-19': 'c107', 'G-20': 'c101',
+    'G-21': 'c201', 'G-22': 'c203', 'G-23': 'c201', 'G-24': 'c205', 'G-25': 'c208',
+    'G-26': 'c201', 'G-27': 'c206', 'G-28': 'c207', 'G-29': 'c207', 'G-30': 'c205',
+    'G-31': 'c208', 'G-32': 'c106', 'G-33': 'c205', 'G-34': 'c205', 'G-35': 'c204',
+    'G-36': 'c202', 'G-37': 'c208', 'G-38': 'c103', 'G-39': 'c201', 'G-40': 'c202',
+    'G-41': 'c301', 'G-42': 'c302', 'G-43': 'c303', 'G-44': 'c303', 'G-45': 'c304',
+    'G-46': 'c202', 'G-47': 'c202', 'G-48': 'c303', 'G-49': 'c305', 'G-50': 'c304',
+    'G-51': 'c307', 'G-52': 'c308', 'G-53': 'c202', 'G-54': 'c306', 'G-55': 'c308',
+    'G-56': 'c303', 'G-57': 'c308', 'G-58': 'c303', 'G-59': 'c301', 'G-60': 'c308'
+  };
+  function geomDeepLink(code) {
+    const cid = GEOM_G2C[code];
+    if (!cid) return null;
+    let base;
+    try {
+      if (/junhojay0102\.github\.io$/i.test(location.hostname)) base = 'https://junhojay0102.github.io/study-lab/geom/';
+      else if (location.origin && location.origin !== 'null') base = location.origin + '/study-lab/geom/';
+      else base = 'https://junhojay0102.github.io/study-lab/geom/';
+    } catch (e) { base = 'https://junhojay0102.github.io/study-lab/geom/'; }
+    return base + '?card=' + cid;
+  }
 
   const LS = {
     marks: function(wb) { return 'omr.v1.' + wb + '.marks'; },
+    markLww: function(wb) { return 'omr.v1.' + wb + '.markLww'; },
     answers: function(wb) { return 'omr.v1.' + wb + '.answers'; },
     base: function(wb) { return 'omr.v1.' + wb + '.base'; },
     baseAnswers: function(wb) { return 'omr.v1.' + wb + '.baseAnswers'; },
@@ -1212,7 +1245,9 @@
   /* ================= 상태 ================= */
   const state = {
     wb: 'wb1',
-    marks: {},            // 이 기기의 현재 마킹 { "G-08": ["1","2"] } (wb1 회독 체크)
+    marks: {},            // 이 기기의 현재 마킹 { "G-08": ["1","2"] } (wb1 회독 체크 · markLww 투영)
+    markLww: {},          // wb1 회독별 타임스탬프 LWW { "G-04": { "1": { v:0|1, t:ms } } } — study-lab/geom 과 공유
+    markLwwUpdatedAt: 0,  // markLww 최신 시각(ms)
     answers: {},          // 이 기기의 현재 답안 { "SC101": 4 } (시험 채점 세트)
     graded: false,        // 시험 세트 채점 결과 표시 여부
     filter: 'all',
@@ -1328,6 +1363,129 @@
     return out;
   }
 
+  /* ── 1·2·3회독 오답 타임스탬프 LWW — study-lab/geom/geom-omr.js 와 같은 규칙 ──
+     lww = { "G-04": { "1": { v:0|1, t:ms } } }  회독별 최신 t 우선 · 같은 t 면 켬(v:1) 우선 · 해제는 tombstone(v:0).
+     marks 배열은 켬(v:1)만 남긴 투영(기존 스키마 그대로). markLww 없는 옛 marks.json 은 {v:1,t:0} 로 시드해 잃지 않는다. */
+  function isPlainObj(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+
+  function normMarkLww(raw, seedMarks, wbId) {
+    const out = {};
+    const wb = wbId && WORKBOOKS[wbId];
+    const validSet = wb ? new Set(allCodes(wb)) : null;
+    let src = null;
+    if (isPlainObj(raw)) {
+      if (isPlainObj(raw.rounds)) src = raw.rounds;
+      else if (isPlainObj(raw.lww)) src = raw.lww;
+      else src = raw;
+    }
+    if (src) {
+      Object.keys(src).forEach(function(code) {
+        if (validSet && !validSet.has(code)) return;
+        const per = src[code];
+        if (!isPlainObj(per)) return;
+        Object.keys(per).forEach(function(r) {
+          const s = String(r);
+          if (VALID_ROUNDS.indexOf(s) === -1) return;
+          const m = per[r];
+          let v = 0, t = 0;
+          if (isPlainObj(m)) { v = m.v ? 1 : 0; t = Math.max(0, Math.floor(Number(m.t) || 0)); }
+          else if (m === true || m === 1 || m === '1') { v = 1; t = 0; }
+          else return;
+          if (!out[code]) out[code] = {};
+          out[code][s] = { v: v, t: t };
+        });
+      });
+    }
+    if (isPlainObj(seedMarks)) {
+      Object.keys(seedMarks).forEach(function(code) {
+        if (validSet && !validSet.has(code)) return;
+        const rawList = seedMarks[code];
+        let list = null;
+        if (Array.isArray(rawList)) list = rawList;
+        else if (isPlainObj(rawList)) list = Object.keys(rawList).filter(function(k) { return rawList[k]; });
+        if (!list) return;
+        list.forEach(function(r) {
+          const s = String(r);
+          if (VALID_ROUNDS.indexOf(s) === -1) return;
+          if (out[code] && out[code][s]) return;
+          if (!out[code]) out[code] = {};
+          out[code][s] = { v: 1, t: 0 };
+        });
+      });
+    }
+    return out;
+  }
+
+  function mergeMarkLww(a, b) {
+    a = isPlainObj(a) ? a : {}; b = isPlainObj(b) ? b : {};
+    const out = {};
+    const codes = new Set(Object.keys(a).concat(Object.keys(b)));
+    codes.forEach(function(code) {
+      const ra = isPlainObj(a[code]) ? a[code] : {};
+      const rb = isPlainObj(b[code]) ? b[code] : {};
+      const rounds = new Set(Object.keys(ra).concat(Object.keys(rb)));
+      rounds.forEach(function(r) {
+        if (VALID_ROUNDS.indexOf(r) === -1) return;
+        const x = ra[r], y = rb[r];
+        let win;
+        if (!x) win = y;
+        else if (!y) win = x;
+        else if (Number(x.t) > Number(y.t)) win = x;
+        else if (Number(y.t) > Number(x.t)) win = y;
+        else win = { v: (x.v || y.v) ? 1 : 0, t: Math.max(0, Math.floor(Number(x.t) || 0)) };
+        if (!out[code]) out[code] = {};
+        out[code][r] = { v: win.v ? 1 : 0, t: Math.max(0, Math.floor(Number(win.t) || 0)) };
+      });
+    });
+    return out;
+  }
+
+  function projectMarksFromLww(lww, wbId) {
+    const out = {};
+    const wb = wbId && WORKBOOKS[wbId];
+    const codes = (wb && wb.type !== 'exam') ? allCodes(wb) : Object.keys(isPlainObj(lww) ? lww : {});
+    codes.forEach(function(code) {
+      const per = lww && lww[code];
+      if (!isPlainObj(per)) return;
+      const on = [];
+      VALID_ROUNDS.forEach(function(r) { if (per[r] && per[r].v) on.push(r); });
+      if (on.length) out[code] = on;
+    });
+    return out;
+  }
+
+  function maxLwwT(lww) {
+    let m = 0;
+    if (!isPlainObj(lww)) return 0;
+    Object.keys(lww).forEach(function(code) {
+      const per = lww[code];
+      if (!isPlainObj(per)) return;
+      Object.keys(per).forEach(function(r) { const t = Number(per[r] && per[r].t) || 0; if (t > m) m = t; });
+    });
+    return m;
+  }
+
+  function sameMarkLww(a, b) {
+    function key(m) {
+      const out = [];
+      if (isPlainObj(m)) Object.keys(m).forEach(function(code) {
+        const per = m[code];
+        if (!isPlainObj(per)) return;
+        Object.keys(per).forEach(function(r) {
+          const e = per[r] || {};
+          out.push(code + '|' + r + '|' + (e.v ? 1 : 0) + '|' + Math.floor(Number(e.t) || 0));
+        });
+      });
+      return out.sort().join('\n');
+    }
+    return key(a) === key(b);
+  }
+
+  function nextMarkT(lww, code, round, nowMs, docUpdatedAt) {
+    const cur = lww && lww[code] && lww[code][round] ? Number(lww[code][round].t) || 0 : 0;
+    return Math.max(Math.floor(Number(nowMs) || 0), cur + 1, Math.floor(Number(docUpdatedAt) || 0) + 1);
+  }
+
   // 시험 세트 답안 정규화: { "SC101": 1~4 } (객관식 선택 번호만)
   function normAnswers(obj, wbId) {
     const out = {};
@@ -1417,6 +1575,22 @@
   function writeLocalMarks(id, marks) {
     writeLS(LS.marks(id), JSON.stringify(marks || {}));
   }
+  function readLocalMarkLww(id) {
+    const raw = readLS(LS.markLww(id));
+    let parsed = null;
+    if (raw != null) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+    const marks = readLocalMarks(id);
+    const lww = normMarkLww(parsed, marks == null ? null : marks, id);
+    let updatedAt = 0;
+    if (isPlainObj(parsed) && typeof parsed.updatedAt === 'number' && isFinite(parsed.updatedAt)) updatedAt = Math.max(0, Math.floor(parsed.updatedAt));
+    updatedAt = Math.max(updatedAt, maxLwwT(lww));
+    return { lww: lww, updatedAt: updatedAt };
+  }
+  function writeLocalMarkLww(id, lww, updatedAt) {
+    const t = Math.max(Number(updatedAt) || 0, maxLwwT(lww));
+    writeLS(LS.markLww(id), JSON.stringify({ v: 1, rounds: lww || {}, updatedAt: t }));
+    if (id === state.wb) state.markLwwUpdatedAt = Math.max(Number(state.markLwwUpdatedAt) || 0, t);
+  }
   function readLocalBase(id) {
     const raw = readLS(LS.base(id));
     if (raw == null) return null;
@@ -1467,11 +1641,19 @@
       const w = wbs[id];
       if (!w || typeof w !== 'object') return;
       const cfg = WORKBOOKS[id];
+      const rawMarks = normMarks(w.marks, id);
       const entry = {
-        title: (typeof w.title === 'string' && w.title) ? w.title : (cfg ? cfg.title : id),
-        marks: normMarks(w.marks, id)
+        title: (typeof w.title === 'string' && w.title) ? w.title : (cfg ? cfg.title : id)
       };
-      if (isExam(id)) entry.answers = normAnswers(w.answers, id);
+      if (isExam(id)) {
+        entry.marks = rawMarks;
+        entry.answers = normAnswers(w.answers, id);
+      } else {
+        /* markLww 가 있으면 그게 진실(markLww 없는 옛 marks 는 시드) · marks 는 켬(v:1)만 남긴 투영 */
+        const lww = normMarkLww(w.markLww, rawMarks, id);
+        entry.markLww = lww;
+        entry.marks = projectMarksFromLww(lww, id);
+      }
       out.workbooks[id] = entry;
     });
     return out;
@@ -1484,8 +1666,10 @@
       const wa = a.workbooks[id] || {};
       const wb2 = b.workbooks[id] || {};
       if (!sameMarks(wa.marks || {}, wb2.marks || {})) same = false;
-      if (isExam(id) || wa.answers || wb2.answers) {
+      if (isExam(id)) {
         if (!sameAnswers(wa.answers || {}, wb2.answers || {})) same = false;
+      } else if (!sameMarkLww(wa.markLww || {}, wb2.markLww || {})) {
+        same = false;
       }
     });
     return same;
@@ -1498,26 +1682,28 @@
   }
 
   // 원격 문서 + 로컬(전 workbook) → 병합된 문서
+  // wb1(도형 60제)은 회독별 타임스탬프 LWW · 시험 세트(sc101·kr101)는 기존 3-way 병합 그대로
   function buildMergedDoc(remoteDoc) {
     const merged = { updated_at: remoteDoc.updated_at, workbooks: {} };
     docWorkbookIds(remoteDoc).forEach(function(id) {
       const cfg = WORKBOOKS[id];
       const rw = remoteDoc.workbooks[id];
-      const rMarks = rw ? rw.marks : {};
-      const lMarks = readLocalMarks(id);
-      const bMarks = readLocalBase(id) || {};
-      let m;
-      if (lMarks === undefined) m = rMarks;      // 이 기기에 로컬 데이터가 없으면 원격 그대로
-      else m = merge3(bMarks, lMarks, rMarks);
-      const entry = {
-        title: (cfg && cfg.title) || (rw && rw.title) || id,
-        marks: m
-      };
+      const entry = { title: (cfg && cfg.title) || (rw && rw.title) || id };
       if (isExam(id)) {
+        const rMarks = rw ? rw.marks : {};
+        const lMarks = readLocalMarks(id);
+        const bMarks = readLocalBase(id) || {};
+        entry.marks = (lMarks === undefined) ? rMarks : merge3(bMarks, lMarks, rMarks);
         const rAns = (rw && rw.answers) || {};
         const lAns = readLocalAnswers(id);
         const bAns = readLocalBaseAnswers(id) || {};
         entry.answers = (lAns === undefined) ? rAns : mergeAnswers3(bAns, lAns, rAns);
+      } else {
+        const remoteLww = normMarkLww(rw && rw.markLww, rw ? rw.marks : {}, id);
+        const local = readLocalMarkLww(id);
+        const ml = mergeMarkLww(local.lww, remoteLww);
+        entry.markLww = ml;
+        entry.marks = projectMarksFromLww(ml, id);
       }
       merged.workbooks[id] = entry;
     });
@@ -1679,7 +1865,10 @@
   /* ================= 로컬 변경 → 저장 → 푸시 예약 ================= */
   function persistLocalChange() {
     if (isExam(state.wb)) writeLocalAnswers(state.wb, state.answers);
-    else writeLocalMarks(state.wb, state.marks);
+    else {
+      writeLocalMarks(state.wb, state.marks);
+      writeLocalMarkLww(state.wb, state.markLww, state.markLwwUpdatedAt);
+    }
     writeLocalUpdatedAt(state.wb, new Date().toISOString());
     state.rev++;
   }
@@ -1703,16 +1892,19 @@
       const exam = isExam(id);
       const a = exam ? cloneMarks(mergedDoc.workbooks[id].answers || {}) : null;
       if (exam) writeLocalBaseAnswers(id, a);
+      const lww = exam ? null : cloneMarks(mergedDoc.workbooks[id].markLww || {});
       if (id === state.wb) {
         if (state.rev === revAtStart) {
           state.marks = cloneMarks(m);
           writeLocalMarks(id, state.marks);
           if (exam) { state.answers = cloneMarks(a); writeLocalAnswers(id, state.answers); }
+          else { state.markLww = cloneMarks(lww); writeLocalMarkLww(id, state.markLww, maxLwwT(state.markLww)); }
           writeLocalUpdatedAt(id, updatedAtIso);
         }
       } else {
         writeLocalMarks(id, m);
         if (exam) writeLocalAnswers(id, a);
+        else writeLocalMarkLww(id, lww, maxLwwT(lww));
         writeLocalUpdatedAt(id, updatedAtIso);
       }
     });
@@ -1785,6 +1977,34 @@
     docWorkbookIds(remoteDoc).forEach(function(id) {
       const rw = remoteDoc.workbooks[id];
       const rMarks = rw ? rw.marks : {};
+
+      if (!isExam(id)) {
+        /* wb1: 회독별 타임스탬프 LWW 병합 (로컬 markLww ↔ 원격 markLww) */
+        const remoteLww = normMarkLww(rw && rw.markLww, rMarks, id);
+        const local = readLocalMarkLww(id);
+        const mergedLww = mergeMarkLww(local.lww, remoteLww);
+        const merged = projectMarksFromLww(mergedLww, id);
+        const localMarks = readLocalMarks(id);
+        writeLocalBase(id, rMarks);
+        if (!sameMarkLww(mergedLww, local.lww) || localMarks === undefined || !sameMarks(merged, localMarks)) {
+          writeLocalMarks(id, merged);
+          writeLocalMarkLww(id, mergedLww, maxLwwT(mergedLww));
+          writeLocalUpdatedAt(id, remoteDoc.updated_at || new Date().toISOString());
+        } else {
+          writeLocalMarkLww(id, mergedLww, maxLwwT(mergedLww));
+        }
+        if (!sameMarkLww(mergedLww, remoteLww)) needPush = true;
+        if (id === state.wb) {
+          state.marks = cloneMarks(merged);
+          state.markLww = cloneMarks(mergedLww);
+          state.markLwwUpdatedAt = Math.max(Number(state.markLwwUpdatedAt) || 0, maxLwwT(mergedLww));
+        } else if (WORKBOOKS[id]) {
+          writeLocalMarks(id, merged);
+          writeLocalMarkLww(id, mergedLww, maxLwwT(mergedLww));
+        }
+        return;
+      }
+
       const lMarks = readLocalMarks(id);
       const bMarks = readLocalBase(id) || {};
       let merged;
@@ -1804,7 +2024,7 @@
         writeLocalMarks(id, merged);
       }
 
-      if (isExam(id)) {
+      {
         const rAns = (rw && rw.answers) || {};
         const lAns = readLocalAnswers(id);
         const bAns = readLocalBaseAnswers(id) || {};
@@ -2060,7 +2280,7 @@
 
       const colHead = document.createElement('div');
       colHead.className = 'col-head';
-      colHead.innerHTML = '<span>문항</span><span>1회독</span><span>2회독</span><span>3회독</span>';
+      colHead.innerHTML = '<span>문항</span><span>1회독</span><span>2회독</span><span>3회독</span><span>개념</span>';
       card.appendChild(colHead);
 
       for (let n = ch.start; n <= ch.end; n++) {
@@ -2102,6 +2322,30 @@
           btns[round] = btn;
         });
 
+        const cid = GEOM_G2C[code];
+        if (cid) {
+          const chip = document.createElement('a');
+          chip.className = 'concept-chip';
+          chip.href = geomDeepLink(code);
+          chip.target = '_blank';
+          chip.rel = 'noopener';
+          chip.dataset.concept = cid;
+          chip.dataset.code = code;
+          chip.title = code + ' 개념 ' + cid + ' ' + (GEOM_CONCEPT_TAGS[cid] || '') + ' — 종합 학습실 도형 개념 카드 열기';
+          chip.setAttribute('aria-label', code + ' 개념 ' + cid + ' ' + (GEOM_CONCEPT_TAGS[cid] || '') + ' 열기');
+          const lbl = document.createElement('span');
+          lbl.className = 'cc-lbl';
+          lbl.textContent = '개념';
+          const b = document.createElement('b');
+          b.textContent = cid;
+          chip.appendChild(lbl);
+          chip.appendChild(b);
+          row.appendChild(chip);
+        } else {
+          const pad = document.createElement('span');
+          row.appendChild(pad);
+        }
+
         rowRefs.set(code, { row: row, link: link, btns: btns });
         card.appendChild(row);
       }
@@ -2119,10 +2363,15 @@
   }
 
   function toggleMark(code, round) {
+    const wb = WORKBOOKS[state.wb];
+    if (!wb || wb.type === 'exam') return;
     const cur = new Set(getRounds(code));
-    if (cur.has(round)) cur.delete(round);
-    else cur.add(round);
-    setRounds(code, Array.from(cur));
+    const willOn = !cur.has(round);
+    const t = nextMarkT(state.markLww, code, round, Date.now(), state.markLwwUpdatedAt || 0);
+    if (!state.markLww[code]) state.markLww[code] = {};
+    state.markLww[code][round] = { v: willOn ? 1 : 0, t: t };   /* 해제도 tombstone(v:0) */
+    state.markLwwUpdatedAt = Math.max(Number(state.markLwwUpdatedAt) || 0, t);
+    state.marks = projectMarksFromLww(state.markLww, state.wb);
     persistLocalChange();
     updateRowVisual(code);
     updateStats();
@@ -2275,17 +2524,6 @@
     document.title = wb.pageTitle || wb.title;
     $('wbPageTitle').textContent = wb.pageTitle || wb.title;
     $('wbTag').textContent = wb.tag || (wb.prefix + '-' + pad2(1) + ' ~ ' + wb.prefix + '-' + pad2(wb.total));
-    const ql = $('wbQuickLinks');
-    if (ql) {
-      const links = STUDY_LINKS[state.wb] || STUDY_LINKS.wb1;
-      ql.innerHTML = '';
-      links.forEach(function(l) {
-        const a = document.createElement('a');
-        a.href = l[1];
-        a.textContent = l[0];
-        ql.appendChild(a);
-      });
-    }
     const tabWrap = $('wbTabs');
     // hidden: true 세트는 기본 탭 목록에서 숨긴다. 단, 지금 보고 있는 세트(?wb=sc101 등)는
     // 현재 탭으로 남겨서 돌아갈 탭과 함께 깨지지 않게 보여 준다. (데이터·동기화·직접 링크는 그대로)
@@ -2312,8 +2550,18 @@
   function switchWorkbook(id) {
     if (!WORKBOOKS[id] || id === state.wb) return;
     state.wb = id;
-    state.marks = readLocalMarks(id) || {};
-    state.answers = isExam(id) ? (readLocalAnswers(id) || {}) : {};
+    if (isExam(id)) {
+      state.marks = readLocalMarks(id) || {};
+      state.answers = readLocalAnswers(id) || {};
+      state.markLww = {};
+      state.markLwwUpdatedAt = 0;
+    } else {
+      const loc = readLocalMarkLww(id);
+      state.markLww = loc.lww;
+      state.markLwwUpdatedAt = loc.updatedAt;
+      state.marks = projectMarksFromLww(state.markLww, id);
+      state.answers = {};
+    }
     state.graded = isExam(id) ? readLocalGraded(id) : false;
     state.filter = 'all';
     state.rev++;
@@ -2570,7 +2818,17 @@
       schedulePush();
       toast('답안을 초기화했어요');
     } else {
-      state.marks = {};
+      /* 초기화도 tombstone(v:0) 으로 남겨 다른 기기·study-lab geom 에 해제가 전파되게 한다 */
+      const t = Math.max(Date.now(), (state.markLwwUpdatedAt || 0) + 1);
+      Object.keys(state.markLww).forEach(function(code) {
+        VALID_ROUNDS.forEach(function(r) {
+          if (state.markLww[code] && state.markLww[code][r] && state.markLww[code][r].v) {
+            state.markLww[code][r] = { v: 0, t: t };
+          }
+        });
+      });
+      state.markLwwUpdatedAt = t;
+      state.marks = projectMarksFromLww(state.markLww, state.wb);
       persistLocalChange();
       renderBoard();
       schedulePush();
@@ -2605,6 +2863,21 @@
     }
   });
 
+  // 같은 오리진의 다른 탭(종합 학습실 geom/)에서 회독 오답을 바꾸면 즉시 반영
+  window.addEventListener('storage', function(e) {
+    if (!e || !e.key) return;
+    if (isExam(state.wb)) return;
+    const kLww = LS.markLww(state.wb), kMarks = LS.marks(state.wb);
+    if (e.key !== kLww && e.key !== kMarks) return;
+    const loc = readLocalMarkLww(state.wb);
+    if (sameMarkLww(loc.lww, state.markLww)) return;
+    state.markLww = loc.lww;
+    state.markLwwUpdatedAt = Math.max(Number(state.markLwwUpdatedAt) || 0, loc.updatedAt);
+    state.marks = projectMarksFromLww(state.markLww, state.wb);
+    renderBoard();
+    updateStats();
+  });
+
   /* ================= 초기화 ================= */
   function readInitWb() {
     try {
@@ -2619,6 +2892,15 @@
     state.wb = readInitWb();
     state.token = readToken();
     state.marks = readLocalMarks(state.wb) || {};
+    if (!isExam(state.wb)) {
+      const loc = readLocalMarkLww(state.wb);
+      state.markLww = loc.lww;
+      state.markLwwUpdatedAt = loc.updatedAt;
+      state.marks = projectMarksFromLww(state.markLww, state.wb);
+      if (readLS(LS.markLww(state.wb)) == null && Object.keys(state.markLww).length) {
+        writeLocalMarkLww(state.wb, state.markLww, state.markLwwUpdatedAt);
+      }
+    }
     state.answers = isExam(state.wb) ? (readLocalAnswers(state.wb) || {}) : {};
     state.graded = isExam(state.wb) ? readLocalGraded(state.wb) : false;
     updateModalInfo();
@@ -2645,6 +2927,7 @@
       return {
         wb: state.wb,
         marks: cloneMarks(state.marks),
+        markLww: cloneMarks(state.markLww),
         answers: cloneMarks(state.answers),
         graded: !!state.graded,
         filter: state.filter,

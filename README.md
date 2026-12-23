@@ -6,7 +6,7 @@
 
 - 배포 주소: <https://junhojay0102.github.io/omr/>
 - 문항 해설(연결): <https://junhojay0102.github.io/answer-plz/?q=G-08> — 각 문항 코드(`G-01`, `SC101`, `KR101`)를 누르면 해설이 새 탭으로 열립니다.
-- 종합 학습실 연동(기본 링크): 헤더 아래 `🧪 종합 학습실` → <https://junhojay0102.github.io/study-lab/>, `📐 도형 개념·수정 도형 60` → <https://junhojay0102.github.io/study-lab/geom/>. 시험 세트(`?wb=sc101`·`?wb=kr101`)는 각각 `?study=science`·`?study=korean` 딥링크로 이어집니다.
+- 종합 학습실 도형과 **양방향 연동**: 1권 도형 60제의 `1·2·3회독` 체크가 종합 학습실 `geom/`(`문항 도형 60` 탭)과 같은 데이터(`data/marks.json` wb1 · 공유 localStorage)로 실시간 동기화됩니다. 각 `G-xx` 행의 **`개념 cxxx`** 칩을 누르면 <https://junhojay0102.github.io/study-lab/geom/?card=cxxx> 로 그 개념 카드(예: `G-04` → `c107 평행선과 닮음`)가 바로 열립니다. (단순 바로가기 링크 버튼은 없앴습니다.)
 - 동기화 설정 바로 열기: <https://junhojay0102.github.io/omr/?sync=1>
 
 ## 탭 · 세트 구성
@@ -78,7 +78,8 @@
 | --- | --- |
 | `updated_at` | 마지막으로 원격에 커밋한 시각 (ISO 8601, UTC) |
 | `workbooks.<id>.title` | 책 제목 |
-| `workbooks.<id>.marks` | `{ "문항코드": [회독번호…] }` — 회독 번호는 `1`, `2`, `3` 오름차순. 마킹 없는 문항은 키를 생략 (`wb1` 전용) |
+| `workbooks.<id>.marks` | `{ "문항코드": [회독번호…] }` — 회독 번호는 `1`, `2`, `3` 오름차순. 마킹 없는 문항은 키를 생략 (`wb1` 전용 · `markLww` 의 켬 투영) |
+| `workbooks.wb1.markLww` | `{ "G-04": { "1": { "v": 0\|1, "t": ms } } }` — 회독별 타임스탬프 LWW. 해제는 tombstone(`v:0`), 더 새 `t` 우선, 같은 `t` 면 켬 우선. `markLww` 없는 옛 `marks` 는 `{v:1,t:0}` 으로 시드. 종합 학습실 `geom/` 과 같은 규칙(`study-lab/geom/geom-omr.js`) |
 | `workbooks.<id>.answers` | 시험 세트(`sc101`·`kr101`)의 `{ "문항코드": 1~4 }` 선택 답안. 채점은 클라이언트가 내장 정답으로 계산하고, 답안만 동기화합니다 |
 
 - 회독 번호는 숫자 `1|2|3` 배열(페이지는 문자열 `"1"`도 허용해 읽습니다). 시험 세트 답안은 1~4 정수이며, 3-way 병합에서 같은 문항을 양쪽에서 바꾼 경우 이 기기 값을 우선합니다.
@@ -87,9 +88,10 @@
 
 ## GitHub 실시간 동기화
 
-1. 페이지를 열면 `data/marks.json?t=<timestamp>` 를 불러와 이 기기의 `localStorage`와 **3-way 병합**합니다.
-   - 마지막으로 확인한 원격 스냅샷(`base`), 이 기기 마킹(`local`), 지금 원격(`remote`)을 비교해 양쪽 변경을 합칩니다.
-   - 양쪽이 같은 문항을 동시에 바꾼 경우에만 회독을 합집합(union)으로 보존합니다.
+1. 페이지를 열면 `data/marks.json?t=<timestamp>` 를 불러와 이 기기의 `localStorage`와 병합합니다.
+   - **wb1(1권 도형 60제)**: 회독별 타임스탬프 **LWW**(`markLww`) — 더 새 `t` 우선, 해제는 tombstone(`v:0`), 같은 `t` 면 켬 우선. 종합 학습실 `geom/`(`study-lab/geom/geom-omr.js`)과 같은 규칙·같은 공유 localStorage 키(`omr.v1.wb1.markLww`·`omr.v1.wb1.marks`)를 씁니다. `marks` 배열은 `markLww` 의 켬 투영으로 항상 같이 맞춰집니다.
+   - **시험 세트(sc101·kr101)**: 기존 3-way 병합(마지막으로 확인한 원격 스냅샷 `base`·이 기기·지금 원격, 동시 변경은 합집합/이 기기 우선) 그대로.
+   - 한쪽에서만 켠/푼 회독은 다른 쪽 기기·`geom/` 탭에도 그대로 이어집니다(같은 오리진 `storage` 이벤트 + 열 때 pull).
 2. 상단 **⚙️ 동기화** (또는 `?sync=1`)에서 GitHub **Fine-grained PAT**를 저장하면, 마킹을 바꿀 때마다 800ms 디바운스 후 GitHub Contents API로 커밋합니다.
    - `PUT https://api.github.com/repos/junhojay0102/omr/contents/data/marks.json`
    - 커밋 메시지 예: `OMR 체크 업데이트 (1회독 3 · 2회독 1 · 3회독 0)`
@@ -111,7 +113,8 @@
 
 | 키 | 내용 |
 | --- | --- |
-| `omr.v1.<wb>.marks` | 이 기기의 마킹 JSON (`wb1`) |
+| `omr.v1.<wb>.marks` | 이 기기의 마킹 JSON (`wb1` · `markLww` 의 투영) |
+| `omr.v1.<wb>.markLww` | `{ v:1, rounds:{ "G-04": { "1": {v,t} } }, updatedAt }` — 회독별 LWW (종합 학습실 `geom/` 과 같은 키를 공유) |
 | `omr.v1.<wb>.base` | 마지막으로 확인한 원격 마킹 스냅샷 (3-way 병합용) |
 | `omr.v1.<wb>.answers` | 이 기기의 시험 답안 JSON (`sc101`·`kr101`) |
 | `omr.v1.<wb>.baseAnswers` | 마지막으로 확인한 원격 답안 스냅샷 |
