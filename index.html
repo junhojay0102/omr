@@ -162,6 +162,28 @@
     word-break: keep-all;
   }
   .sub b { color: var(--omr-accent); }
+  .quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .quick-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--omr-accent);
+    background: var(--omr-soft);
+    border: 1px solid var(--omr-accent);
+    border-radius: 999px;
+    padding: 5px 10px;
+    line-height: 1.2;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .quick-links a:hover { filter: brightness(1.05); }
   .stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -685,6 +707,7 @@
       </div>
     </div>
     <p class="sub" id="wbSub">틀렸거나 헷갈린 문제의 회독 칸을 톡 눌러 마킹해 둬. <b>문항 코드(G-01)</b>를 누르면 해설이 열리고, 아래 <b>📋 오답 번호 복사</b> 버튼으로 체크한 오답을 복사할 수 있어!</p>
+    <div class="quick-links" id="wbQuickLinks" aria-label="종합 학습실 연동"></div>
     <div class="stats">
       <div class="stat">
         <span class="stat-label" id="lbl1">1회독 · 범규</span>
@@ -783,7 +806,7 @@
     }
   };
 
-  // ── 시험 채점 세트 (study-lab 과학 중1 개념 1회독 · 국어 탈내신 비문학) ──
+  // ── 시험 채점 세트 (종합 학습실 과학 중1 개념 1회독 · 국어 탈내신 비문학) ──
   // work/study-integration/build_omr_data.py 가 study-science.json / study-korean.json 에서 생성
   const EXAM_WORKBOOKS = {
   "sc101": {
@@ -1034,7 +1057,7 @@
     "codeBase": 100,
     "answerBase": "https://junhojay0102.github.io/answer-plz/?code=",
     "essayUrlBase": "https://junhojay0102.github.io/study-lab/?code=",
-    "sub": "객관식 12문항은 <b>1~4번 버블</b>에 찍고 <b>✅ 채점하기</b>로 바로 채점! 서술형 4문항(KR104·108·112·116)은 각 세트 아래 <b>📝 AI 첨삭</b> 링크로 study-lab에서 확인해.",
+    "sub": "객관식 12문항은 <b>1~4번 버블</b>에 찍고 <b>✅ 채점하기</b>로 바로 채점! 서술형 4문항(KR104·108·112·116)은 각 세트 아래 <b>📝 AI 첨삭</b> 링크로 종합 학습실에서 확인해.",
     "chapters": [
       {
         "title": "1세트 · 존 롤스 — 무지의 베일과 정의의 원칙",
@@ -1166,6 +1189,15 @@
 
   // 시험 세트를 WORKBOOKS에 합친다 (wb1 → sc101 → kr101 순).
   Object.keys(EXAM_WORKBOOKS).forEach(function(id) { WORKBOOKS[id] = EXAM_WORKBOOKS[id]; });
+
+  // 종합 학습실(study-lab) 연동 링크 — 기본 제공. 세트별로 바로 이어지는 페이지.
+  const STUDY_HOME = 'https://junhojay0102.github.io/study-lab/';
+  const STUDY_GEOM = 'https://junhojay0102.github.io/study-lab/geom/';
+  const STUDY_LINKS = {
+    wb1: [['🧪 종합 학습실', STUDY_HOME], ['📐 도형 개념·수정 도형 60', STUDY_GEOM]],
+    sc101: [['🧪 종합 학습실 · 과학 개념', STUDY_HOME + '?study=science'], ['📐 도형 개념·수정 도형 60', STUDY_GEOM]],
+    kr101: [['🧪 종합 학습실 · 국어 비문학', STUDY_HOME + '?study=korean'], ['📐 도형 개념·수정 도형 60', STUDY_GEOM]]
+  };
 
   const LS = {
     marks: function(wb) { return 'omr.v1.' + wb + '.marks'; },
@@ -1926,7 +1958,7 @@
         elink.target = '_blank';
         elink.rel = 'noopener';
         elink.textContent = '📝 AI 첨삭 →';
-        elink.setAttribute('aria-label', e.code + ' study-lab AI 서술형 첨삭 열기');
+        elink.setAttribute('aria-label', e.code + ' 종합 학습실 AI 서술형 첨삭 열기');
         er.appendChild(elink);
         if (e.stem) {
           const es = document.createElement('span');
@@ -2231,7 +2263,7 @@
       html += '<p class="exam-result-sub">' + parts.join(' · ') + '</p>';
     }
     if (wb.id === 'kr101') {
-      html += '<p class="exam-result-sub">서술형 4문항(KR104·KR108·KR112·KR116)은 아래 카드의 <b>📝 AI 첨삭</b>으로 study-lab에서 확인해.</p>';
+      html += '<p class="exam-result-sub">서술형 4문항(KR104·KR108·KR112·KR116)은 아래 카드의 <b>📝 AI 첨삭</b>으로 종합 학습실에서 확인해.</p>';
     }
     el.innerHTML = html;
     const copyBtn = $('examCopyBtn');
@@ -2243,6 +2275,17 @@
     document.title = wb.pageTitle || wb.title;
     $('wbPageTitle').textContent = wb.pageTitle || wb.title;
     $('wbTag').textContent = wb.tag || (wb.prefix + '-' + pad2(1) + ' ~ ' + wb.prefix + '-' + pad2(wb.total));
+    const ql = $('wbQuickLinks');
+    if (ql) {
+      const links = STUDY_LINKS[state.wb] || STUDY_LINKS.wb1;
+      ql.innerHTML = '';
+      links.forEach(function(l) {
+        const a = document.createElement('a');
+        a.href = l[1];
+        a.textContent = l[0];
+        ql.appendChild(a);
+      });
+    }
     const tabWrap = $('wbTabs');
     // hidden: true 세트는 기본 탭 목록에서 숨긴다. 단, 지금 보고 있는 세트(?wb=sc101 등)는
     // 현재 탭으로 남겨서 돌아갈 탭과 함께 깨지지 않게 보여 준다. (데이터·동기화·직접 링크는 그대로)
@@ -2368,7 +2411,7 @@
     if (wrongCodes.length) lines.push('틀린 문제(' + wrongCodes.length + '): ' + wrongCodes.join(', '));
     if (blankCodes.length) lines.push('미응답(' + blankCodes.length + '): ' + blankCodes.join(', '));
     if (!wrongCodes.length && !blankCodes.length) lines.push('틀린 문제: 없음 (전부 정답!)');
-    if (wb.id === 'kr101') lines.push('서술형 4문항(KR104, KR108, KR112, KR116)은 study-lab에서 AI 첨삭까지 확인!');
+    if (wb.id === 'kr101') lines.push('서술형 4문항(KR104, KR108, KR112, KR116)은 종합 학습실에서 AI 첨삭까지 확인!');
     return lines.join('\n');
   }
 

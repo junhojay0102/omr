@@ -6,6 +6,7 @@
 
 - 배포 주소: <https://junhojay0102.github.io/omr/>
 - 문항 해설(연결): <https://junhojay0102.github.io/answer-plz/?q=G-08> — 각 문항 코드(`G-01`, `SC101`, `KR101`)를 누르면 해설이 새 탭으로 열립니다.
+- 종합 학습실 연동(기본 링크): 헤더 아래 `🧪 종합 학습실` → <https://junhojay0102.github.io/study-lab/>, `📐 도형 개념·수정 도형 60` → <https://junhojay0102.github.io/study-lab/geom/>. 시험 세트(`?wb=sc101`·`?wb=kr101`)는 각각 `?study=science`·`?study=korean` 딥링크로 이어집니다.
 - 동기화 설정 바로 열기: <https://junhojay0102.github.io/omr/?sync=1>
 
 ## 탭 · 세트 구성
@@ -33,7 +34,7 @@
 ### 국어 탈내신 비문학 (객관식 12제) — `?wb=kr101`
 
 - 4세트(롤스·쿤·카너먼·벤야민) × 객관식 3문항(`KR101/102/103`, `KR105/106/107`, `KR109/110/111`, `KR113/114/115`)을 1~4번 버블로 찍어 채점합니다.
-- 각 세트 끝에 **서술형 카드**(`KR104`·`KR108`·`KR112`·`KR116`)가 붙어 있어요. 코드를 누르면 `answer-plz`의 모범 답안·채점 기준이 열리고, **📝 AI 첨삭 →** 버튼은 `https://junhojay0102.github.io/study-lab/?code=KR104` 로 연결됩니다(서술형은 자동 채점 대상이 아닌 4문항으로 표시).
+- 각 세트 끝에 **서술형 카드**(`KR104`·`KR108`·`KR112`·`KR116`)가 붙어 있어요. 코드를 누르면 `answer-plz`의 모범 답안·채점 기준이 열리고, **📝 AI 첨삭 →** 버튼은 `https://junhojay0102.github.io/study-lab/?code=KR104` (종합 학습실) 로 연결됩니다(서술형은 자동 채점 대상이 아닌 4문항으로 표시).
 - 채점 결과 복사 텍스트에는 객관식 점수·틀린 문제와 함께 서술형 4문항 안내가 포함됩니다.
 
 ## 1권 도형 OMR 사용법
@@ -143,19 +144,20 @@ APK를 다시 만들지 않고 이 파일만 고쳐 푸시하면 앱의 탭 구�
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "tabs": [
     {"id": "c15", "label": "C15", "url": "https://junhojay0102.github.io/c15-printer/"},
     {"id": "omr", "label": "OMR", "url": "https://junhojay0102.github.io/omr/"},
     {"id": "answer", "label": "해설", "url": "https://junhojay0102.github.io/answer-plz/", "featured": true, "default": true},
     {"id": "english", "label": "영어", "url": "https://junhojay0102.github.io/english/"},
-    {"id": "lab", "label": "국어·과학", "url": "https://junhojay0102.github.io/study-lab/"}
+    {"id": "lab", "label": "종합 학습", "url": "https://junhojay0102.github.io/study-lab/"}
   ]
 }
 ```
 
 - `tabs` 배열 순서 = 앱 하단 탭 순서. 5탭이라 3번째 `해설`(index 2)이 정확히 가운데 큰 동그라미가 된다.
-- `id` — `c15`·`answer`·`omr`·`lab`은 앱이 따로 다루는 고정 id(C15 BLE, 해설 강조, OMR 당겨서 새로고침 제외, 국어·과학). `english`는 `junhojay0102.github.io` 도메인(HTTPS)이라 id·라벨·URL만 주면 앱이 그대로 받아들인다(하단 바는 글자 라벨 방식이라 id별 아이콘 매핑 없음). 예전 `hyp`·`darakwon` 탭은 `english` 허브 하나로 합쳐졌다.
+- `id` — `c15`·`answer`·`omr`·`lab`은 앱이 따로 다루는 고정 id(C15 BLE, 해설 강조, OMR 당겨서 새로고침 제외, 종합 학습실). `english`는 `junhojay0102.github.io` 도메인(HTTPS)이라 id·라벨·URL만 주면 앱이 그대로 받아들인다(하단 바는 글자 라벨 방식이라 id별 아이콘 매핑 없음). 예전 `hyp`·`darakwon` 탭은 `english` 허브 하나로 합쳐졌다.
+- 5번째 탭 라벨은 `종합 학습`(v5, 2026-12-23 `국어·과학` → `종합 학습실` 개명) — 5탭 360dp에서 13sp 로 잘리지 않는다(6탭이어도 54dp ≥ 53.95dp). APK 내장 기본 라벨(`TabConfig.defaults()`)은 `국어·과학`이므로 오프라인 폴백까지 바꾸려면 APK 재빌드가 필요하다.
 - `featured: true` — 그 탭을 앱에서 강조(대표 탭)로 표시.
 - `default: true` — 앱을 켰을 때 처음 열리는 기본 탭(한 탭에만 지정).
 - 설정을 바꾸면 `version`을 올려 둔다(앱이 변경을 알아보기 쉽게).
