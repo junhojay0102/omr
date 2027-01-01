@@ -93,7 +93,7 @@
    - **시험 세트(sc101·kr101)**: 기존 3-way 병합(마지막으로 확인한 원격 스냅샷 `base`·이 기기·지금 원격, 동시 변경은 합집합/이 기기 우선) 그대로.
    - 한쪽에서만 켠/푼 회독은 다른 쪽 기기·`geom/` 탭에도 그대로 이어집니다(같은 오리진 `storage` 이벤트 + 열 때 pull).
 2. 상단 **⚙️ 동기화** (또는 `?sync=1`)에서 GitHub **Fine-grained PAT**를 저장하면, 마킹을 바꿀 때마다 800ms 디바운스 후 GitHub Contents API로 커밋합니다.
-   - `PUT https://api.github.com/repos/junhojay0102/omr/contents/data/marks.json`
+   - `PUT https://api.github.com/repos/junhojay0102/omr/contents/data/marks.json` (`branch: gh-pages` — Pages가 서빙하는 브랜치에 바로 커밋)
    - 커밋 메시지 예: `OMR 체크 업데이트 (1회독 3 · 2회독 1 · 3회독 0)`
    - 409(다른 커밋과 충돌)이면 원격을 다시 읽어 병합한 뒤 최대 3회까지 재시도합니다.
 3. 상단 상태 배지: `동기화됨 ✓` / `동기화 중...` / `로컬만 저장됨` (+ 실패 시 `동기화 실패`)
@@ -184,7 +184,8 @@ python3 -m http.server 8000   # 이 폴더에서 실행 → http://localhost:800
 ## 배포
 
 - GitHub Pages 소스는 **`gh-pages` 브랜치 루트**입니다. (GitHub App 연결에 Pages 설정 API 권한이 없어 `gh-pages` 푸시로 자동 활성화했기 때문 — `answer-plz`·`c15-printer`와 같은 방식)
-- 수정할 때는 두 브랜치에 같이 푸시합니다:
+- **데이터 브랜치도 `gh-pages`**: 체크판·종합 학습실 도형 탭의 저장(`PUT …/contents/data/marks.json`)이 `branch: gh-pages`로 커밋하므로, 체크하면 별도 배포 단계 없이 수십 초 안에 공개 URL에 반영됩니다. (`main`의 `data/marks.json`은 코드 미러일 뿐 자동 갱신되지 않음)
+- 코드를 수정할 때는 두 브랜치에 같이 푸시합니다:
 
 ```bash
 git push origin main && git push origin main:gh-pages

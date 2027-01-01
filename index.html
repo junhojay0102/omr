@@ -788,6 +788,8 @@
   const RAW_URL = 'data/marks.json';
   const API_URL = 'https://api.github.com/repos/' + REPO + '/contents/' + DATA_PATH;
   const REPO_API_URL = 'https://api.github.com/repos/' + REPO;
+  /* Pages가 서빙하는 브랜치 = 데이터 브랜치. 여기(gh-pages)에 커밋해야 공개 URL(data/marks.json)에 바로 반영된다 */
+  const DATA_BRANCH = 'gh-pages';
   const ANSWER_BASE = 'https://junhojay0102.github.io/answer-plz/?q=';
   const PUSH_DEBOUNCE_MS = 800;
   const VALID_ROUNDS = ['1', '2', '3'];
@@ -1770,7 +1772,7 @@
 
   // 인증된 Contents GET → { sha, doc } | null(404)
   async function apiGetFile(token) {
-    const res = await fetch(API_URL + '?t=' + Date.now(), {
+    const res = await fetch(API_URL + '?ref=' + DATA_BRANCH + '&t=' + Date.now(), {
       method: 'GET',
       headers: authHeaders(token),
       cache: 'no-store'
@@ -1787,7 +1789,8 @@
   async function apiPutFile(token, doc, sha, message) {
     const body = {
       message: message,
-      content: b64Encode(JSON.stringify(doc, null, 2) + '\n')
+      content: b64Encode(JSON.stringify(doc, null, 2) + '\n'),
+      branch: DATA_BRANCH
     };
     if (sha) body.sha = sha;
     const res = await fetch(API_URL, {
