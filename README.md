@@ -185,8 +185,5 @@ python3 -m http.server 8000   # 이 폴더에서 실행 → http://localhost:800
 
 - GitHub Pages 소스는 **`gh-pages` 브랜치 루트**입니다. (GitHub App 연결에 Pages 설정 API 권한이 없어 `gh-pages` 푸시로 자동 활성화했기 때문 — `answer-plz`·`c15-printer`와 같은 방식)
 - **데이터 브랜치도 `gh-pages`**: 체크판·종합 학습실 도형 탭의 저장(`PUT …/contents/data/marks.json`)이 `branch: gh-pages`로 커밋하므로, 체크하면 별도 배포 단계 없이 수십 초 안에 공개 URL에 반영됩니다. (`main`의 `data/marks.json`은 코드 미러일 뿐 자동 갱신되지 않음)
-- 코드를 수정할 때는 두 브랜치에 같이 푸시합니다:
-
-```bash
-git push origin main && git push origin main:gh-pages
-```
+- 코드를 수정할 때는 **`gh-pages`에서 작업해 그대로 푸시**합니다(`data/marks.json`은 최신 마킹이므로 건드리지 않기). `main`은 코드 미러로, 필요할 때 `gh-pages`를 머지해 맞춥니다(마킹이 두 브랜치에 다르면 `gh-pages` 쪽 `data/marks.json`을 유지).
+- ⚠️ `git push origin main:gh-pages`처럼 `main`을 그대로 덮어쓰면 `gh-pages`에 쌓인 최신 마킹이 `main`의 옛 값으로 되돌아갑니다 — 쓰지 마세요.
